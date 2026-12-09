@@ -68,6 +68,7 @@ This deliberately leaves interval/quality sessions untouched and moves flex into
 Before writing to the calendar, clean each `description` with the Intervals.icu rules in `references/workoutsv2.md` (also implemented in `scripts/periodization.js → sanitizeWorkoutDescription`):
 
 - every step line starts with `"- "`;
+- in a text whose steps carry `"-"`, a line without one (a heading or a note) is text, never a step, and stays as written; only a text with no `"-"` line at all gets `"- "` put in front of its lengths;
 - no absolute values in parentheses (`(159w)`, `(160bpm)`, `(Zone 2)`);
 - for cycling, `"100% FTP"` → `"100%"`; strip trailing duplicate watts (`"- 20m 100% 250w"` → `"- 20m 100%"`);
 - repeat headers (`Main Set 3x`) on their own line, no leading hyphen, one blank line before and after;

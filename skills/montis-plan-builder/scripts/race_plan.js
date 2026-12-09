@@ -27,7 +27,12 @@ function parseSteps(description) {
   const steps = [];
   let repeats = 1;
   let block = 0;
-  String(description || "").split("\n").forEach((raw, line) => {
+  const all = String(description || "").split("\n");
+  const needDash = all.some((raw) => {
+    const t = raw.trim();
+    return t.startsWith("-") && !REPEAT_HEADER.test(t.replace(/^[-\s]+/, ""));
+  });
+  all.forEach((raw, line) => {
     const text = raw.trim();
     if (!text) {
       repeats = 1;
@@ -41,6 +46,7 @@ function parseSteps(description) {
       return;
     }
     if (!duration) return;
+    if (needDash && !text.startsWith("-")) return;
     if (repeats > 1 && /^[-\s]*(cool\s*down|warm\s*up)/i.test(text)) repeats = 1;
     let pct = null;
     const p = PCT_TARGET.exec(text);
@@ -147,6 +153,11 @@ function crossEasySteps(minutes) {
 var LENGTH = "\\d+h(?:\\d+m)?(?:\\d+s)?|\\d+m(?:\\d+s)?|\\d+(?:\\.\\d+)?s|\\d+(?:\\.\\d+)?(?:km|mi|mtr|y)";
 var STEP_LENGTH = new RegExp("(?:^|\\s)(?:" + LENGTH + ")(?=\\s|$)", "i");
 var STEP_LENGTHS = new RegExp("(^|\\s)(" + LENGTH + ")(?=\\s|$)", "gi");
+var REPEAT_LINE = /(?:^|\s)\d+x\s*\{?$/i;
+var hasDashSteps = (text) => String(text || "").split("\n").some((l) => {
+  const t = l.trim();
+  return t.startsWith("-") && !REPEAT_LINE.test(t.replace(/^[-\s]+/, ""));
+});
 function sanitizeWorkoutDescription(raw, sportType) {
   if (!raw || typeof raw !== "string") return "";
   let cleaned = raw.replace(/\\r\\n|\\n|\\r/g, "\n").replace(/^```[a-zA-Z0-9_-]*\n?/gm, "").replace(/\n?```$/gm, "").replace(/\r\n/g, "\n");
@@ -187,6 +198,7 @@ function sanitizeWorkoutDescription(raw, sportType) {
   cleaned = cleaned.replace(/(\d+(?:-\d+)?%)\s+\d+\s*(?:w|watts)\b/gi, "$1");
   const lines = cleaned.split("\n");
   const resultLines = [];
+  const hasDashLines = hasDashSteps(cleaned);
   let inRepeatBlock = false;
   for (let idx = 0; idx < lines.length; idx++) {
     let line = lines[idx].trim();
@@ -242,7 +254,7 @@ function sanitizeWorkoutDescription(raw, sportType) {
       }
       inRepeatBlock = false;
     }
-    if (!line.startsWith("-") && !STEP_LENGTH.test(line)) {
+    if (!line.startsWith("-") && (hasDashLines || !STEP_LENGTH.test(line))) {
       resultLines.push(line);
       continue;
     }
@@ -283,9 +295,13 @@ var RUN_RACE_RULES = {
   // running, and the quality is a steady-state and a VO2 or tempo session (Koop 2016). The taper is the marathon's;
   // the sources disagree, so it stays a convention
   "50k": { label: "50 km", raceType: "run_50k", km: 50, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.35], longMaxKm: 32, longMaxMinutes: 180, longTaper: [0.6], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 },
-  "100k": { label: "100 km", raceType: "run_100k", km: 100, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.55, 0.25], longMaxKm: 40, longMaxMinutes: 210, longTaper: [0.7, 0.4], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 }
+  "100k": { label: "100 km", raceType: "run_100k", km: 100, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.55, 0.25], longMaxKm: 40, longMaxMinutes: 210, longTaper: [0.7, 0.4], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 },
+  // Backyard ultra (Clive, 2026-12-05: "build the backyard into builder as playbook"): the 100 km plan, with km 0
+  // as it has no set length. The yards, walking and the run in the dark are prompt rules 9 to 11. In the yard weeks the
+  // long run may climb to 6 yards (BACKYARD_YARD_MAX_MINUTES), 3 h 30 elsewhere
+  backyard: { label: "backyard", raceType: "run_backyard", km: 0, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.55, 0.25], longMaxKm: 40, longMaxMinutes: 210, longTaper: [0.7, 0.4], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 }
 };
-var isUltraDistance = (distance) => distance === "50k" || distance === "100k";
+var isUltraDistance = (distance) => distance === "50k" || distance === "100k" || distance === "backyard";
 var RUN_RACE = {
   lighterEvery: 4,
   // Real runners' hours rise a little slower than their load
@@ -309,8 +325,14 @@ var EASY_TOP_PCT = 80;
 var MIN_RUN_MINUTES = 20;
 var round1 = (n) => Math.round(n * 10) / 10;
 var toFive = (n) => Math.round(n / 5) * 5;
+var BACKYARD_YARD_MAX_MINUTES = 360;
+var BACKYARD_YARD_WEEKS_OUT = 12;
+var BACKYARD_YARD_KM = 6.706;
+var BACKYARD_LOOP_MAX_MINUTES = 55;
 var rulesOf = (distance) => RUN_RACE_RULES[distance] || RUN_RACE_RULES.marathon;
 function raceDistanceOf(race) {
+  const name = String(race?.name || race?.title || "");
+  if (/back\s?yard|last (one|man|woman|person) standing/i.test(name)) return "backyard";
   const metres = Number(race?.distance || race?.distance_target || 0);
   if (metres > 0) {
     const km = metres / 1e3;
@@ -322,7 +344,6 @@ function raceDistanceOf(race) {
     if (km >= 95 && km <= 105) return "100k";
     return "other";
   }
-  const name = String(race?.name || race?.title || "");
   if (/\b(half|semi|demi|halb|mezza|media|medio)\b|halbmarathon|halve/i.test(name)) return "half";
   if (/marat[oó]n|marathon/i.test(name)) return "marathon";
   if (/parkrun|\b5\s?(k|km)\b/i.test(name)) return "5k";
@@ -378,6 +399,7 @@ function racePacePercent(distance, thresholdKmh) {
   if (distance === "5k") return 106;
   if (distance === "50k") return 85;
   if (distance === "100k") return 80;
+  if (distance === "backyard") return 0;
   const cs = Number(thresholdKmh);
   if (!(cs > 0)) return 88;
   const share = (minutes) => {
@@ -398,7 +420,9 @@ function runRaceWeekTargets(input, baseWeeks) {
   const v = Math.max(5, Number(input.speed_kmh) || G.noHistory.speedKmh);
   const days = Math.max(2, Math.min(7, Number(input.days) || 4));
   const lastDays = Math.round(Number(input.last_week_days) || 7);
-  const peakWeek = N - R.taper.length;
+  const season = runSeasonOn(input);
+  const noTaper = input.no_taper === true && !season;
+  const peakWeek = N - (noTaper ? 0 : R.taper.length);
   const startKm = H * v;
   const most = R.ratioByStartKm.find(([belowKm]) => startKm < belowKm)[1];
   const normal = Math.min(most, Math.pow(R.growth, peakWeek - 1));
@@ -407,9 +431,10 @@ function runRaceWeekTargets(input, baseWeeks) {
   const peak = S * ratio;
   const bWeeks = (input.b_race_weeks || []).filter((w) => w >= 1 && w <= peakWeek);
   const seasonWeeks = (input.b_race_weeks || []).filter((w) => w >= 1 && w <= N);
-  const season = runSeasonOn(input);
   const targetWeek = baseWeeks?.find((b) => b.startStr && b.endStr && input.race_date && input.race_date >= b.startStr && input.race_date <= b.endStr)?.index ?? N;
   const longTop = Math.min(R.longMaxKm, R.longMaxMinutes / 60 * v);
+  const yardFrom = Math.max(1, N - BACKYARD_YARD_WEEKS_OUT);
+  const yardTop = input.distance === "backyard" ? BACKYARD_YARD_MAX_MINUTES / 60 * v : longTop;
   let longBest = Math.max(1, Number(input.longest_km) || G.noHistory.longestKm);
   const out = [];
   for (let w = 1; w <= N; w++) {
@@ -425,14 +450,17 @@ function runRaceWeekTargets(input, baseWeeks) {
       kind = w === N ? "race_week" : "taper";
     } else {
       tss = S * Math.pow(ratio, (w - 1) / Math.max(1, peakWeek - 1));
-      if (w === peakWeek) kind = "peak";
+      if (noTaper && w === N) {
+        tss *= G.bRace.week;
+        kind = "race_week";
+      } else if (w === peakWeek) kind = "peak";
       else if (bWeeks.includes(w)) {
         tss *= G.bRace.week;
         kind = "b_race";
       } else if (bWeeks.includes(w - 1)) {
         tss *= G.bRace.after;
         kind = "b_recovery";
-      } else if (bWeeks.includes(w + 1)) tss *= G.bRace.before;
+      } else if (bWeeks.includes(w + 1) || noTaper && w === N - 1) tss *= G.bRace.before;
       else if (w % G.lighterEvery === 0 && w !== peakWeek - 1) {
         tss *= R.lighter;
         kind = "lighter";
@@ -440,13 +468,13 @@ function runRaceWeekTargets(input, baseWeeks) {
     }
     const hours = H * Math.pow(tss / S, G.hoursPower);
     let longKm;
-    if (season) longKm = kind === "race_week" ? 0 : kind === "season" ? R.km <= G.seasonShortRaceKm ? Math.min(longTop, longBest) : 0 : Math.min(longTop, longBest);
-    else if (w > peakWeek) longKm = w === N ? 0 : Math.min(longTop, longBest) * R.longTaper[w - peakWeek - 1];
-    else if (kind === "b_race") longKm = 0;
+    if (season) longKm = kind === "race_week" ? 0 : kind === "season" ? R.km > 0 && R.km <= G.seasonShortRaceKm ? Math.min(longTop, longBest) : 0 : Math.min(longTop, longBest);
+    else if (w > peakWeek) longKm = w === N ? 0 : Math.min(yardTop, longBest) * R.longTaper[w - peakWeek - 1];
+    else if (kind === "b_race" || kind === "race_week") longKm = 0;
     else if (kind === "b_recovery") longKm = longBest * 0.5;
     else if (kind === "lighter" || w === peakWeek - 1) longKm = longBest * G.longLighter;
     else {
-      longKm = Math.min(longTop, longBest * G.longUp);
+      longKm = Math.min(w >= yardFrom ? yardTop : longTop, longBest * G.longUp);
       longBest = Math.max(longBest, longKm);
     }
     longKm = Math.min(longKm, hours * v * G.longMaxShare);
@@ -470,10 +498,33 @@ function runRaceWeekTargets(input, baseWeeks) {
       week_kind: kind,
       long_run_km: Math.round(longKm),
       long_run_minutes: toFive(longKm / v * 60),
-      race_pace_minutes: toFive(hours * 60 * Math.min(1, paceShare))
+      race_pace_minutes: toFive(hours * 60 * Math.min(1, paceShare)),
+      // A yard is 60 minutes (Clive, 2026-12-06): yards only in a build or peak week from the yard weeks on, and only whole ones
+      // A runner with no run history has no yards in the first block (weeks 1 to 4): easy running only there (prompt rule 13)
+      ...input.distance === "backyard" ? { yards: (kind === "build" || kind === "peak") && w >= yardFrom && !(input.no_run_history && w <= 4) ? Math.floor(toFive(longKm / v * 60) / 60) : 0 } : {}
     });
   }
   return out;
+}
+function backyardLongRunText(input, target, metric) {
+  const yards = Math.floor(Number(target?.yards) || 0);
+  const minutes = Number(target?.long_run_minutes) || 0;
+  if (input.distance !== "backyard" || yards < 1 || minutes < yards * 60) return null;
+  const z = zoneWord(metric);
+  const ownSpeed = input.no_run_history ? 0 : Number(input.speed_kmh) || 0;
+  const loop = ownSpeed > 0 ? Math.min(BACKYARD_LOOP_MAX_MINUTES, Math.round(BACKYARD_YARD_KM / Math.max(5, ownSpeed) * 60)) : BACKYARD_LOOP_MAX_MINUTES;
+  const walk = 5;
+  const before = minutes - yards * 60;
+  return [
+    yards === 1 ? "Long run: 1 yard" : `Long run: ${yards} yards`,
+    ...before > 0 ? [`- ${before}m Z2${z}`, ""] : [],
+    ...yards > 1 ? [`${yards}x`] : [],
+    `- ${loop - walk}m Z2${z}`,
+    `- Walk ${walk}m Z1${z}`,
+    `- Break ${60 - loop}m Z1${z}`,
+    "",
+    "In each break, eat and drink what you plan to in the race, and practise the routine: sit, eat, change kit."
+  ].join("\n");
 }
 function runMetricOf(run) {
   const m = String(run?.target_metric || "").toUpperCase();
@@ -494,6 +545,7 @@ function easySteps(minutes, metric) {
 function runStepSyntax(metric, input) {
   const z = zoneWord(metric), p = pctWord(metric);
   const label = rulesOf(input.distance).label;
+  const noPace = input.distance === "backyard";
   const pace = metric === "HR" ? { marathon: 93, half: 98, "10k": 102, "50k": 88, "100k": 85 }[input.distance] ?? 93 : Number(input.pace_percent) || racePacePercent(input.distance);
   const jog = metric === "HR" ? "Z1 HR" : `65${p}`;
   return `INTERVALS.ICU WORKOUT STEP SYNTAX (MANDATORY):
@@ -501,7 +553,7 @@ function runStepSyntax(metric, input) {
    Times are written like 40m, 1h30m or 90s, never in words such as "40 minutes". A session with no such step lines is wrong.
 2. STRICTLY NO CALCULATED VALUES IN PARENTHESES, such as "(160bpm)" or "(4:30/km)".
 3. REPEAT BLOCKS USE A HEADER LINE WITHOUT A HYPHEN, WITH ONE BLANK LINE BEFORE AND AFTER. Repeats cannot be nested.
-4. TARGETS: warm-up, cool-down and recovery running are Z1${z}. Easy running is Z2${z}. Threshold is 100${p}. ${label} race pace is ${pace}${p}.
+4. TARGETS: warm-up, cool-down and recovery running are Z1${z}. Easy running is Z2${z}. Threshold is 100${p}.${noPace ? "" : ` ${label} race pace is ${pace}${p}.`}
    Recovery between reps is an easy jog, ${jog}, never 50%.
 5. NOTES UNDER THE WORKOUT: a line that is not a step (fuelling, how to run it) goes at the end of the description, after ONE blank line below the last step, never directly under a step: Intervals.icu reads a line right under a step as part of that step and takes its numbers as targets.
 
@@ -517,12 +569,12 @@ Example, threshold:
 - 10m 100${p}
 - 2m ${jog}
 
-- Cooldown 10m Z1${z}
+- Cooldown 10m Z1${z}${noPace ? "" : `
 
 Example, race pace:
 - Warmup 15m Z1${z}
 - 30m ${pace}${p}
-- Cooldown 10m Z1${z}`;
+- Cooldown 10m Z1${z}`}`;
 }
 function runRacePromptRules(input, metric = "PACE") {
   const R = rulesOf(input.distance);
@@ -531,23 +583,36 @@ function runRacePromptRules(input, metric = "PACE") {
   const p = pctWord(metric);
   const days = Math.max(2, Math.min(7, Number(input.days) || 4));
   const seasonOn = runSeasonOn(input);
+  const noTaper = input.no_taper === true && !seasonOn;
   const seasonQuality = input.distance === "5k" || input.distance === "10k" ? `a VO2 session: 5 to 6 x 3 minutes at 110${p} with 2 minutes easy between, or 8 x 1 minute at 115${p}` : isUltraDistance(input.distance) ? `a steady state: 2 x 20 minutes at 88${p} with 5 minutes easy between` : `a threshold session: 2 x 15 to 20 minutes at 95 to 100${p} with 3 minutes easy between`;
   const bRule = !dates ? "" : seasonOn ? `
 8. RACE SEASON: ${dates} are races on the calendar, and each is its week's race: never write a race as a workout. In a race-season week ("week_kind": "season") write exactly one quality session midweek, ${seasonQuality}; strides the day before the race (30 minutes easy with 4 x 20 seconds fast); the long run of long_run_minutes the day after the race or on a free weekend day and never the day before a race; everything else easy. The week's load holds at target_tss: a season is for racing, not building.${raceShare} training_frequency is the number of training sessions to write that week, already one fewer in a week with a race; the openers or strides the day before a race are one of them; never more, never fewer. Every other day except a race day is a rest day: one rest note and nothing else on it. With 4 or more training sessions, never two rest days in a row. The week's entries sum to target_tss, never to starting_tss.` : `
-8. B RACES: ${dates} ${input.b_race_dates && input.b_race_dates.length > 1 ? "are races" : "is a race"} on the calendar. Never write a race as a workout, and write nothing hard in the 3 days before one or the 2 days after it.${raceShare}`;
+8. B RACES: ${dates} ${input.b_race_dates && input.b_race_dates.length > 1 ? "are races" : "is a race"} on the calendar. Never write a race as a workout, and write nothing hard in the 3 days before one or the 2 days after it. A race's date holds the race and nothing else: write no run, no recovery jog and no other session with that date, and leave that date out of your answer.${raceShare}`;
   if (isUltraDistance(input.distance)) {
     const weeks = Math.max(R.minWeeks, Math.round(Number(input.weeks) || 0));
     const half = Math.ceil(weeks / 2);
+    const z = zoneWord(metric);
+    const yardFrom = Math.max(1, weeks - BACKYARD_YARD_WEEKS_OUT);
+    const ownSpeed = input.no_run_history ? 0 : Number(input.speed_kmh) || 0;
+    const loopMinutes = ownSpeed > 0 ? Math.min(BACKYARD_LOOP_MAX_MINUTES, Math.round(BACKYARD_YARD_KM / Math.max(5, ownSpeed) * 60)) : BACKYARD_LOOP_MAX_MINUTES;
+    const peakWeek = weeks - (noTaper ? 0 : R.taper.length);
+    const buildUp = !input.no_run_history ? "" : `
+13. BUILD UP: this runner has no runs in the last 4 weeks, and this rule outranks rule 3. Weeks 1 to 4: no quality session at all, no VO2, no steady state, no tempo, no strides; every session is an easy run in Z2${z} with walking as its own step, plus the long run. Weeks 5 to 8: the same, plus session A only in a week of kind build or peak, cut to fit the week after the long run (two reps of 10 to 20 minutes at 88${p}); no session B. From week 9: rule 3 as written.`;
+    const yardRules = input.distance !== "backyard" ? "" : `
+9. YARDS: this race is a backyard ultra. Every hour, on the hour, all runners start one loop of 6.706 km (4.167 miles); whoever is not back and ready at the next hour is out, and the last runner left wins, so the race has no set distance. One such hour is a "yard": the loop, run and walked at an easy effort, then whatever is left of the 60 minutes as a break to eat, drink and sort kit before the next start. A yard is always 60 minutes, never more and never less, and half a yard does not exist. A week whose long run is backyard yards carries "long_run_text", written by the code. Its first line is the title; everything under it is the description. Copy both character for character: no warmup, no cooldown, no other step, no other count of yards, and duration_minutes is long_run_minutes. A week without "long_run_text": title the long run "Long run", write a plain easy run with a walk step, and never write the word "yards" or a break step.
+10. WALKING: in the long run and in every yard, write walking as its own step, "- Walk <time> Z1${z}". The session stays a Run.
+11. DARK: one long run between week ${yardFrom} and week ${peakWeek} carries the line: "Start or finish this run in the dark, with the headlamp and kit you will race in."
+12. LONG RUN COMES FIRST IN MINUTES, NOT IN THE WEEK: in every week with long_run_minutes above 0, give the long run its full length before you size any other session, and keep it on the weekend (Saturday or Sunday), never on a Monday. The other sessions share target_duration_minutes minus long_run_minutes: when a quality session does not fit its share at full length, write it with fewer or shorter reps. A quality session never takes the long run's minutes, and a week never goes without its long run.${buildUp}`;
     return `
 RUN ${R.label.toUpperCase()} PLAN (these rules outrank the load rules above where they differ):
 Every week in 'WEEKS TO GENERATE' carries week_kind and long_run_minutes. The code has set these from the athlete's own Run history. Follow them.
 1. LONG RUN: when long_run_minutes is above 0, write one long run of exactly that length on the weekend, easy throughout. Never make it longer, and never move the week's spare minutes into it.
 2. OTHER RUNS: spread the week's other minutes evenly over the other sessions. Every session is a Run. Keep to training_frequency sessions.
-3. QUALITY: in a week of kind build or peak, two quality sessions on separate days. Session A, every such week: STEADY STATE, two reps of 30 minutes at 88${p} with 5 minutes of easy jogging between, and these two lines in the text: "Effort 7 of 10, below threshold throughout." and "HR cap: end the rep if heart rate goes over 90% of LTHR." Session B in weeks 1 to ${half}: VO2, 5 to 6 reps of 3 minutes at 110${p} with 2 minutes of easy jogging between, text "Effort 10 of 10." Session B from week ${half + 1}: TEMPO, 3 reps of 12 minutes at 96${p} with 6 minutes of easy jogging between, text "Effort 8 of 10: short sentences, not a conversation." Never write race pace; the race is run at an easy effort. In a lighter week, b_race or b_recovery week: easy running with strides only. In a taper week keep session A at half its reps.
+3. QUALITY: in a week of kind build or peak, two quality sessions on separate days. Session A, every such week: STEADY STATE, two reps of 30 minutes at 88${p} with 5 minutes of easy jogging between, and these two lines in the text: "Effort 7 of 10, below threshold throughout." and "HR cap: end the rep if heart rate goes over 90% of LTHR." Session B in weeks 1 to ${half}: VO2, 5 to 6 reps of 3 minutes at 110${p} with 2 minutes of easy jogging between, text "Effort 10 of 10." Session B from week ${half + 1}: TEMPO, 3 reps of 12 minutes at 96${p} with 6 minutes of easy jogging between, text "Effort 8 of 10: short sentences, not a conversation." Never write race pace; the race is run at an easy effort. In a lighter week, b_race or b_recovery week: easy running with strides only.${noTaper ? "" : " In a taper week keep session A at half its reps."}
 4. EASY RUNS: easy running is Z2${zoneWord(metric)}, never above 80${p}. At least 75% of the week is easy.
 5. HARD DAYS: always one easy run or rest day between quality sessions and the long run.
 6. PROGRESS: never copy a week. Each loading week must differ from the same week of the block before it, in reps or rep length.
-7. RACE WEEK: the race itself is on the calendar and is never written as a workout.${bRule}
+7. RACE WEEK: the race itself is on the calendar and is never written as a workout.${bRule}${yardRules}
 `;
   }
   return `
@@ -556,7 +621,7 @@ Every week in 'WEEKS TO GENERATE' carries week_kind, long_run_minutes and race_p
 1. LONG RUN: when long_run_minutes is above 0, write one long run of exactly that length on the weekend, easy throughout unless rule 3 puts race pace in it. Never make it longer, and never move the week's spare minutes into it.
 2. OTHER RUNS: spread the week's other minutes evenly over the other sessions. Every session is a Run. Keep to training_frequency sessions.
 3. RACE PACE: when race_pace_minutes is above 0, one session holds that many minutes at race pace, as one block or as reps, in a mid-week run${R.quality === 1 ? " or inside the long run" : ""}. Otherwise write no race pace.
-4. QUALITY: in a week of kind build or peak, ${R.quality === 1 ? "one quality session" : "up to two quality sessions, with at least 5 training days"}: threshold or speed before race pace begins, and race pace once it does. In a lighter week, b_race or b_recovery week: easy running with strides only. In a taper week keep one short quality session and the same number of runs.${seasonOn ? " In a race-season week the one quality session is the one of rule 8." : ""}
+4. QUALITY: in a week of kind build or peak, ${R.quality === 1 ? "one quality session" : "up to two quality sessions, with at least 5 training days"}: threshold or speed before race pace begins, and race pace once it does. In a lighter week, b_race or b_recovery week: easy running with strides only.${noTaper ? "" : " In a taper week keep one short quality session and the same number of runs."}${seasonOn ? " In a race-season week the one quality session is the one of rule 8." : ""}
 5. HARD DAYS: always one easy run or rest day between quality sessions and the long run. At least 75% of the week is easy.
 6. PROGRESS: never copy a week. Each loading week must differ from the same week of the block before it, in reps, rep length or race-pace time.
 7. RACE WEEK: the race itself is on the calendar and is never written as a workout.${bRule}
@@ -593,7 +658,7 @@ function reconcileRunRaceWeeks(weeks, targets, metric, bRaceDates = [], raceDate
     const runs = list.filter((w) => !isNote(w) && Number(w.duration_minutes) > 0);
     const longestOf = (from) => from.reduce((best, w) => Number(w.duration_minutes) > Number(best?.duration_minutes || 0) ? w : best, null);
     const runsOnly = runs.filter((w) => /run/i.test(String(w.type || "Run")));
-    const long = target && target.long_run_minutes > 0 ? longestOf(runsOnly.filter((w) => /\blong\b/i.test(String(w.title || "")))) || longestOf(runsOnly) : null;
+    const long = target && target.long_run_minutes > 0 ? longestOf(runsOnly.filter((w) => /\blong\b.*\brun\b|\byards?\b/i.test(String(w.title || "")))) || longestOf(runsOnly) : null;
     if (target && target.long_run_minutes > 0) {
       if (long && Math.abs(Number(long.duration_minutes) - target.long_run_minutes) > Math.max(5, target.long_run_minutes * 0.05)) {
         const fitted = fitToMinutes(long.description, target.long_run_minutes);
@@ -677,6 +742,14 @@ var RIDE_RACE = {
   // road race 78% (between Nakagata 2019 at 4 h and Neumayr 2002 at 10 h), gran fondo 77% (Neumayr 2002, Ötztaler, 14
   // amateurs), gravel 79% (proxy: Wirnitzer 2008, amateur MTB marathon stages; no gravel study exists)
   raceHrShare: { xc: 0.9, cx: 0.94, tt: 0.8, crit: 0.85, road: 0.78, fondo: 0.77, gravel: 0.79 },
+  // Two events take a fixed intensity from published race power instead, used before the heart-rate share above; the athlete's
+  // LTHR and max HR do not enter them (Clive, 2026-12-09: "agreed"). Time trial IF 1.0: Coggan's IF guide (a 40 km TT is
+  // IF 0.95 to 1.05), Borszcz 2018 (Int J Sports Med: 60-min TT power not different from FTP), and Padilla 2000's own race
+  // HR of 103% of the riders' lactate-threshold HR in the long TTs. Gravel or ultra of 8 hours and longer IF 0.76: published
+  // Unbound 200 race files (NP 70 to 82% of FTP over 9 to 13 h), and Reinpõld, Bossi & Hopker 2021 (J Strength Cond Res:
+  // Cape Epic, NP about 75% of threshold power on the 6.5 h stage). A gravel race under 8 hours keeps the heart-rate share.
+  // The hours are read to a tenth, as the race's length is shown
+  racePowerIF: { tt: { IF: 1 }, gravel: { IF: 0.76, fromHours: 8 } },
   lthrShareOfMax: 0.9,
   // Race season: three or more B races inside the plan; the last week at 80%; the long ride (up to 2 h 30) only after a race of up to 1 h 30
   seasonMinRaces: 3,
@@ -755,9 +828,14 @@ function rideEventOf(race) {
   if (/gravel|unbound|\bultra\b|bikepacking|grvl/i.test(name)) return "gravel";
   if (/fondo|sportive|century|[eé]tape|randonn|marmotte|audax|brevet/i.test(name)) return "fondo";
   if (/road\s?race|\brr\b|classic|grand prix|\bgp\b|kermesse/i.test(name)) return "road";
+  const type = String(race?.type || "");
+  if (/cyclocross/i.test(type)) return "cx";
+  if (/mountain|mtb/i.test(type)) return "xc";
+  if (/gravel/i.test(type)) return "gravel";
   const hours = rideEventHours(race, null);
   if (hours == null) return null;
-  if (hours >= 4) return "fondo";
+  const km = Number(race?.distance || race?.distance_target || 0) / 1e3;
+  if (hours >= 3.5 || km >= 100) return "fondo";
   if (hours >= 1.5) return "road";
   return null;
 }
@@ -800,7 +878,15 @@ function rideLongTop(event, eventHours) {
   const R = rulesOf2(event);
   return R.longShare > 0 ? Math.min(R.longTop, Math.max(2, R.longShare * (Number(eventHours) || R.eventHours))) : R.longTop;
 }
-function rideRaceIntensity(event, hr) {
+function rideRacePowerIF(event, hours) {
+  const p = RIDE_RACE.racePowerIF[event];
+  if (!p) return null;
+  if (p.fromHours != null && !(round12(Number(hours) || 0) >= p.fromHours)) return null;
+  return p.IF;
+}
+function rideRaceIntensity(event, hr, hours) {
+  const power = rideRacePowerIF(event, hours);
+  if (power != null) return power;
   const share = RIDE_RACE.raceHrShare[event];
   if (!share) return null;
   const lthr = Number(hr?.lthr), maxHr = Number(hr?.maxHr);
@@ -811,12 +897,16 @@ function rideRaceTssEstimate(event, hours, hr) {
   return rideRaceEstimateDetail(event, hours, hr)?.tss ?? null;
 }
 function rideRaceEstimateDetail(event, hours, hr) {
+  if (!(Number(hours) > 0)) return null;
+  const tssOf = (IF2) => Math.round(Number(hours) * IF2 * IF2 * 100);
+  const power = rideRacePowerIF(event, hours);
+  if (power != null) return { share: null, IF: power, hours: Number(hours), tss: tssOf(power), raceHr: null, lthr: null, maxHr: null, fallback: false, powerIF: true };
   const share = RIDE_RACE.raceHrShare[event];
-  const IF = rideRaceIntensity(event, hr);
-  if (!share || IF == null || !(Number(hours) > 0)) return null;
+  const IF = rideRaceIntensity(event, hr, hours);
+  if (!share || IF == null) return null;
   const lthr = Number(hr?.lthr), maxHr = Number(hr?.maxHr);
   const anchored = lthr > 0 && maxHr > 0 && lthr <= maxHr;
-  return { share, IF, hours: Number(hours), tss: Math.round(Number(hours) * IF * IF * 100), raceHr: anchored ? Math.round(share * maxHr) : null, lthr: anchored ? lthr : null, maxHr: anchored ? maxHr : null, fallback: !anchored };
+  return { share, IF, hours: Number(hours), tss: tssOf(IF), raceHr: anchored ? Math.round(share * maxHr) : null, lthr: anchored ? lthr : null, maxHr: anchored ? maxHr : null, fallback: !anchored, powerIF: false };
 }
 var rideSeasonOn = (input) => input.season === true && (input.b_race_weeks || []).length >= RIDE_RACE.seasonMinRaces - 1;
 var xcStrengthOn = (input) => input.event === "xc" && input.strength === true && trainingModelOf(input.model) !== "ronnestad";
@@ -828,12 +918,13 @@ function rideRaceWeekTargets(input, baseWeeks) {
   const H = Math.max(1, Number(input.start_hours) || 0);
   const days = Math.max(2, Math.min(7, Number(input.days) || 4));
   const lastDays = Math.round(Number(input.last_week_days) || 7);
-  const peakWeek = N - R.taper.length;
+  const season = rideSeasonOn(input);
+  const noTaper = input.no_taper === true && !season;
+  const peakWeek = N - (noTaper ? 0 : R.taper.length);
   const ratio = Math.min(R.maxRatio, Math.pow(R.growth, peakWeek - 1));
   const peak = S * ratio;
   const bWeeks = (input.b_race_weeks || []).filter((w) => w >= 1 && w <= peakWeek);
   const seasonWeeks = (input.b_race_weeks || []).filter((w) => w >= 1 && w <= N);
-  const season = rideSeasonOn(input);
   const targetWeek = baseWeeks?.find((b) => b.startStr && b.endStr && input.race_date && input.race_date >= b.startStr && input.race_date <= b.endStr)?.index ?? N;
   const longTop = rideLongTop(input.event, input.event_hours);
   const firstLighter = (e) => {
@@ -855,14 +946,17 @@ function rideRaceWeekTargets(input, baseWeeks) {
       kind = w === N ? "race_week" : "taper";
     } else {
       tss = S * Math.pow(ratio, (w - 1) / Math.max(1, peakWeek - 1));
-      if (w === peakWeek) kind = "peak";
+      if (noTaper && w === N) {
+        tss *= G.bRace.week;
+        kind = "race_week";
+      } else if (w === peakWeek) kind = "peak";
       else if (bWeeks.includes(w)) {
         tss *= G.bRace.week;
         kind = "b_race";
       } else if (bWeeks.includes(w - 1)) {
         tss *= G.bRace.after;
         kind = "b_recovery";
-      } else if (bWeeks.includes(w + 1)) tss *= G.bRace.before;
+      } else if (bWeeks.includes(w + 1) || noTaper && w === N - 1) tss *= G.bRace.before;
       else if (w >= 3 && (peakWeek - w) % every === every - 1) {
         tss *= G.lighter;
         kind = "lighter";
@@ -872,7 +966,7 @@ function rideRaceWeekTargets(input, baseWeeks) {
     let longH;
     if (season) longH = kind === "race_week" ? 0 : kind === "season" ? Number(input.event_hours) <= G.seasonShortRaceHours ? Math.min(G.seasonLongTop, longBest) : 0 : Math.min(longTop, longBest);
     else if (w > peakWeek) longH = w === N ? 0 : Math.min(longTop, longBest) * (G.longTaper[w - peakWeek - 1] ?? G.longTaper[G.longTaper.length - 1]);
-    else if (kind === "b_race") longH = 0;
+    else if (kind === "b_race" || kind === "race_week") longH = 0;
     else if (kind === "b_recovery") longH = longBest * 0.5;
     else if (kind === "lighter") longH = longBest * G.longLighter;
     else {
@@ -920,7 +1014,7 @@ function rideRacePromptRules(input) {
   const bRule = !dates ? "" : seasonOn ? `
 9. RACE SEASON: ${dates} are races on the calendar, and each is its week's race session: never write a race as a workout. In a race-season week write exactly one hard session, a VO2 session midweek (2 to 3 sets of 13 x 30/15, or 4 x 4 minutes at 110 to 120%), openers the day before the race (RIDE-OPEN-001 Race Openers from the library: 45 minutes easy with 3 x 1 minute at 120% and 3 short sprints), the long ride of long_ride_minutes the day after the race or on a free weekend day and never the day before a race, and everything else easy Z2. The week's load holds at target_tss: a season is for racing, not building.${raceShare}` : `
 9. B RACES: ${dates} ${input.b_race_dates && input.b_race_dates.length > 1 ? "are races" : "is a race"} on the calendar. Never write a race as a workout, and write nothing hard in the 2 days before one or the day after it.${raceShare}`;
-  const extra = long ? "\n8. LONG EVENT: the long ride practises fuelling (60 to 90 g of carbohydrate an hour)." : "";
+  const extra = long ? '\n8. LONG EVENT: the long ride practises fuelling (90 to 100 g of carbohydrate an hour, for example two gels of 45 g an hour). Write this line in the text of every long ride: "Fuel: 90 to 100 g of carbohydrate an hour, for example two gels of 45 g."' : "";
   return `
 RIDE ${R.label.toUpperCase()} PLAN (these rules outrank the load rules above where they differ):
 Every week in 'WEEKS TO GENERATE' carries week_kind, long_ride_minutes, quality_sessions, tempo_minutes, hard_minutes, strength_sessions and race_date (the race in that week, or null). The code has set these. Follow them.
@@ -937,8 +1031,8 @@ e. ${dates ? "The race and the hard sessions are the week's hard days" : "The ha
 4. RIDES: every ride session is "type": "Ride". A rest day is a note (category NOTE), never a workout.
    STEPS: every step line starts with "- " and holds a time written like 40m, 1h30m or 90s, never in words such as "40 minutes", and a % target. Repeats use a header line such as "4x" with a blank line before and after. A session with no such step lines is wrong.
 5. PROGRESS: never copy a week. Each loading week must differ from the same week of the block before it, in reps, rep length or target.
-6. RACE WEEK: the race itself is on the calendar and is never written as a workout. Openers the day before: RIDE-OPEN-001 Race Openers from the library (45 minutes).
-7. TAPER: in a taper week keep the same number of rides, shorter, with the one short hard session.${extra}${bRule}${modelRules ? `
+6. RACE WEEK: the race itself is on the calendar and is never written as a workout. Openers the day before: RIDE-OPEN-001 Race Openers from the library (45 minutes).${input.no_taper === true && !seasonOn ? "" : `
+7. TAPER: in a taper week keep the same number of rides, shorter, with the one short hard session.`}${extra}${bRule}${modelRules ? `
 10. ${modelRules}` : ""}${input.peaking === "compressed" ? `
 11. COMPRESSED PEAKING: the last 11 days before the race are written by the code (6 daily 30/15 sessions, then a 5-day step taper, R\xF8nnestad 2019). For those days write only easy Z2 rides of 45 to 60 minutes, no hard session, no strength from 10 days out. The code replaces them.` : ""}
 `;
@@ -1081,7 +1175,7 @@ function reconcileRideRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "", 
         }
       }
     }
-    const long = target && target.long_ride_minutes > 0 ? longestOf(rides.filter((w) => /\blong\b/i.test(String(w.title || "")))) || longestOf(rides) : null;
+    const long = target && target.long_ride_minutes > 0 ? longestOf(rides.filter((w) => /\blong\b/i.test(String(w.title || "")) && !/tempo|threshold|vo2|sweet ?spot|torque|interval|brick/i.test(String(w.title || "")))) || longestOf(rides.filter((w) => parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT2))) : null;
     if (long && target && Math.abs(Number(long.duration_minutes) - target.long_ride_minutes) > Math.max(5, target.long_ride_minutes * 0.05)) {
       const fitted = fitToMinutes(long.description, target.long_ride_minutes);
       if (fitted) {
@@ -1363,7 +1457,8 @@ function skiRaceWeekTargets(input, baseWeeks) {
   const lastDays = Math.round(Number(input.last_week_days) || 7);
   const strengthOn = input.strength !== false;
   const doublePolingOn = input.double_poling !== false && R.doublePoling;
-  const peakWeek = N - R.taper.length;
+  const noTaper = input.no_taper === true && !skiSeasonOn(input);
+  const peakWeek = N - (noTaper ? 0 : R.taper.length);
   const normal = Math.min(R.maxRatio, Math.pow(R.growth, peakWeek - 1));
   const needed = Math.pow(R.lowBaseHours / H, 1 / G.hoursPower);
   const ratio = H < R.lowBaseHours && needed > normal ? Math.max(normal, Math.min(needed, R.lowBaseRatio, Math.pow(R.growth, peakWeek - 1))) : normal;
@@ -1392,14 +1487,17 @@ function skiRaceWeekTargets(input, baseWeeks) {
       kind = w === N ? "race_week" : "taper";
     } else {
       tss = S * Math.pow(ratio, (w - 1) / Math.max(1, peakWeek - 1));
-      if (w === peakWeek) kind = "peak";
+      if (noTaper && w === N) {
+        tss *= G.bRace.week;
+        kind = "race_week";
+      } else if (w === peakWeek) kind = "peak";
       else if (bWeeks.includes(w)) {
         tss *= G.bRace.week;
         kind = "b_race";
       } else if (bWeeks.includes(w - 1)) {
         tss *= G.bRace.after;
         kind = "b_recovery";
-      } else if (bWeeks.includes(w + 1)) tss *= G.bRace.before;
+      } else if (bWeeks.includes(w + 1) || noTaper && w === N - 1) tss *= G.bRace.before;
       else if (w >= 3 && (peakWeek - w) % every === every - 1) {
         tss *= G.lighter;
         kind = "lighter";
@@ -1409,7 +1507,7 @@ function skiRaceWeekTargets(input, baseWeeks) {
     let longH;
     if (season) longH = kind === "race_week" ? 0 : kind === "season" ? Number(input.event_hours) <= G.seasonShortRaceHours ? Math.min(longTop, longBest) : 0 : Math.min(longTop, longBest);
     else if (w > peakWeek) longH = w === N ? 0 : Math.min(longTop, longBest) * (G.longTaper[w - peakWeek - 1] ?? G.longTaper[G.longTaper.length - 1]);
-    else if (kind === "b_race") longH = 0;
+    else if (kind === "b_race" || kind === "race_week") longH = 0;
     else if (kind === "b_recovery") longH = longBest * 0.5;
     else if (kind === "lighter") longH = longBest * G.longLighter;
     else {
@@ -1427,7 +1525,7 @@ function skiRaceWeekTargets(input, baseWeeks) {
       raceEffort = toFive3(R.raceEffort[0] + (R.raceEffort[1] - R.raceEffort[0]) * Math.max(0, Math.min(1, share2)));
     }
     const strength = !strengthOn ? 0 : weeksOut < G.strengthLastWeeks ? G.strengthLate : loading ? G.strengthLoading : kind === "b_race" ? 0 : G.strengthLate;
-    const doublePoling = doublePolingOn && !season && w <= peakWeek && w > peakWeek - G.doublePolingWeeks && kind !== "b_race" ? G.doublePolingSessions : 0;
+    const doublePoling = doublePolingOn && !season && w <= peakWeek && w > peakWeek - G.doublePolingWeeks && kind !== "b_race" && kind !== "race_week" ? G.doublePolingSessions : 0;
     const base = baseWeeks?.find((b) => b.index === w) || baseWeeks?.[w - 1] || {};
     const share = w === N && lastDays >= 1 && lastDays < 7 ? lastDays / 7 : 1;
     const weekHours = round13(hours * share);
@@ -1545,7 +1643,7 @@ function reconcileSkiRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "", c
     });
     const sessions = list.filter((w) => !isNote(w) && isSki(w) && Number(w.duration_minutes) > 0);
     const longestOf = (from) => from.reduce((best, w) => Number(w.duration_minutes) > Number(best?.duration_minutes || 0) ? w : best, null);
-    const long = target && target.long_session_minutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")))) || longestOf(sessions) : null;
+    const long = target && target.long_session_minutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")) && !/tempo|threshold|vo2|sweet ?spot|torque|interval|brick/i.test(String(w.title || "")))) || longestOf(sessions.filter((w) => parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT3 || step.seconds <= 20))) : null;
     if (long && target && Math.abs(Number(long.duration_minutes) - target.long_session_minutes) > Math.max(5, target.long_session_minutes * 0.05)) {
       const fitted = fitToMinutes(long.description, target.long_session_minutes);
       if (fitted) {
@@ -1778,12 +1876,13 @@ function rowRaceWeekTargets(input, baseWeeks) {
   const strengthOn = input.strength !== false;
   const speed = Number(input.speed_kmh) > 0 ? Number(input.speed_kmh) : G.fallbackSpeedKmh;
   const base = rowBaseWeeks(input.race, N, input.low_base === true);
-  const peakWeek = N - R.taper.length;
+  const season = rowSeasonOn(input);
+  const noTaper = input.no_taper === true && !season;
+  const peakWeek = N - (noTaper ? 0 : R.taper.length);
   const ratio = Math.min(R.maxRatio, Math.pow(R.growth, peakWeek - 1));
   const peak = S * ratio;
   const bWeeks = (input.b_race_weeks || []).filter((w) => w >= 1 && w <= peakWeek);
   const seasonWeeks = (input.b_race_weeks || []).filter((w) => w >= 1 && w <= N);
-  const season = rowSeasonOn(input);
   const targetWeek = baseWeeks?.find((b) => b.startStr && b.endStr && input.race_date && input.race_date >= b.startStr && input.race_date <= b.endStr)?.index ?? N;
   const longTop = rowLongTop(input.race, speed);
   const planWeeks = N - base;
@@ -1805,7 +1904,10 @@ function rowRaceWeekTargets(input, baseWeeks) {
       kind = w === N ? "race_week" : "taper";
     } else {
       tss = S * Math.pow(ratio, (w - 1) / Math.max(1, peakWeek - 1));
-      if (w === peakWeek) kind = "peak";
+      if (noTaper && w === N) {
+        tss *= G.bRace.week;
+        kind = "race_week";
+      } else if (w === peakWeek) kind = "peak";
       else if (w <= base) kind = "base";
       else if (bWeeks.includes(w)) {
         tss *= G.bRace.week;
@@ -1813,7 +1915,7 @@ function rowRaceWeekTargets(input, baseWeeks) {
       } else if (bWeeks.includes(w - 1)) {
         tss *= G.bRace.after;
         kind = "b_recovery";
-      } else if (bWeeks.includes(w + 1)) tss *= G.bRace.before;
+      } else if (bWeeks.includes(w + 1) || noTaper && w === N - 1) tss *= G.bRace.before;
       else if (isLighter(w)) {
         tss *= G.lighter;
         kind = "lighter";
@@ -1823,7 +1925,7 @@ function rowRaceWeekTargets(input, baseWeeks) {
     let longM;
     if (season) longM = kind === "race_week" ? 0 : kind === "season" ? input.race === "2k" || input.race === "head" ? Math.min(longTop, longBest) : 0 : Math.min(longTop, longBest);
     else if (w > peakWeek) longM = w === N ? 0 : Math.min(longTop, longBest) * (R.longTaper[w - peakWeek - 1] ?? R.longTaper[R.longTaper.length - 1]);
-    else if (kind === "b_race") longM = 0;
+    else if (kind === "b_race" || kind === "race_week") longM = 0;
     else if (kind === "b_recovery") longM = longBest * 0.5;
     else if (kind === "lighter") longM = longBest * G.longLighter;
     else {
@@ -2016,7 +2118,7 @@ function reconcileRowRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "", i
     const sessions = list.filter((w) => !isNote(w) && isRow(w) && Number(w.duration_minutes) > 0);
     const crossMinutes = list.filter((w) => !isNote(w) && isCross(w)).reduce((sum, w) => sum + Number(w.duration_minutes), 0);
     const longestOf = (from) => from.reduce((best, w) => Number(w.duration_minutes) > Number(best?.duration_minutes || 0) ? w : best, null);
-    const long = target && target.long_session_minutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")))) || longestOf(sessions) : null;
+    const long = target && target.long_session_minutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")) && !/tempo|threshold|vo2|sweet ?spot|torque|interval|brick/i.test(String(w.title || "")))) || longestOf(sessions.filter((w) => isEasyRow(w.description, input))) : null;
     if (long && target && Math.abs(Number(long.duration_minutes) - target.long_session_minutes) > Math.max(5, target.long_session_minutes * 0.05)) {
       const fitted = fitToMinutes(long.description, target.long_session_minutes);
       if (fitted) {
@@ -2092,12 +2194,12 @@ var TRI_RACE_RULES = {
   olympic: { label: "Olympic", raceType: "triathlon_olympic", duathlon: false, km: { swim: 1.5, ride: 40, run: 10 }, growth: 1.04, maxRatio: [[0, 1.4]], lowBaseHours: 6, lowBaseRatio: 1.8, taper: [0.75, 0.45], defaultShare: { swim: 0.28, ride: 0.42, run: 0.3 }, sessions: { swim: 3, ride: 3, run: 3 }, sessionsHighVolume: null, longRideTop: 2.5, longRideSplitShare: 0, longRunTop: 90, longSwimTop: 2500, brickRun: [20, 30], brickRunLate: null, brickSession: null, brickTwoLateWeeks: 8, racePaceRideShare: null, racePaceFromWeeksOut: 0, racePaceRun: null, racePaceBrickWeeksOut: 6, thresholdFromWeeksOut: 0, easyShare: 0.8, model: "polarised", minWeeks: 8 },
   // growth 5%: observed P2 x1.75 and P3 x1.6 over 16 weeks (3 to 3.5% a week), extrapolated to 5% as Ride fondo. maxRatio 1.6 from 8 h, 1.8 below: observed plans x1.6 to 1.75, T24 specific phase +21%.
   // lowBase 8 h up to 2.0: observed P7 L0 4 to 10 h, P8 base 7 to 12 h, T24 long-course 10.3 h, T03 about 13 h, T18 13.9 h; convention. Peak 3 weeks out: observed plans P2/P3 (peak weeks 17 to 18 of 20), T03 3-week taper.
-  // taper 70/40%: extrapolated Ride fondo; observed P2/P3 about 0.75 then 0.3, T18 58% average cut, T08 41 to 60%. defaultShare 22/48/30: observed P3 20/54/26 at peak, T03 load 28/38/34 (about 23/48/29 of hours, calculated).
+  // taper 75/55/30% over 3 weeks, the Ironman shares (Clive, 2026-12-06: "1"): the peak is 3 weeks out as the plans and the T03 cohort have it; no source gives three shares for a 70.3. Before: 70/40% over 2 weeks (extrapolated Ride fondo); observed P2/P3 about 0.75 then 0.3, T18 58% average cut, T08 41 to 60%. defaultShare 22/48/30: observed P3 20/54/26 at peak, T03 load 28/38/34 (about 23/48/29 of hours, calculated).
   // sessions 3/3/3, 4/4/4 from 14 h: observed P2, P3; T03 2.2/2.6/3.4 with a 4-run cap. longRide 4 h or 80% of the expected bike split: observed P2 3:30, P3 4:45, Laursen T09 4 to 6 h; the 80% is extrapolated from Ride fondo.
   // longRun 1 h 50 / 18 km: observed P2 1:50, P3 2:30. longSwim 3,000 m: observed P2 swim TT 2,050 to 2,150 yd, P5 3,000 to 4,000 m.
   // brick 1 a week, 1 h ride + 15 to 30 min run, longest 2 h 15: observed P2/P3, T03 almost every week. Threshold in all three sports from 15 weeks out, race-pace ride segments in the long ride from 8 weeks out: observed P2/P3.
   // easyShare 80%: observed T03. model pyramidal: observed 68/28/4 in long-course athletes (T02, T05, T06). minWeeks 12: convention (plans 16 to 20)
-  half: { label: "70.3", raceType: "triathlon_half", duathlon: false, km: { swim: 1.9, ride: 90, run: 21.1 }, growth: 1.05, maxRatio: [[8, 1.6], [0, 1.8]], lowBaseHours: 8, lowBaseRatio: 2, taper: [0.7, 0.4], defaultShare: { swim: 0.22, ride: 0.48, run: 0.3 }, sessions: { swim: 3, ride: 3, run: 3 }, sessionsHighVolume: { from: 14, sessions: { swim: 4, ride: 4, run: 4 } }, longRideTop: 4, longRideSplitShare: 0.8, longRunTop: 110, longSwimTop: 3e3, brickRun: [15, 30], brickRunLate: null, brickSession: [75, 135], brickTwoLateWeeks: 0, racePaceRideShare: [0.2, 0.35], racePaceFromWeeksOut: 8, racePaceRun: null, racePaceBrickWeeksOut: 0, thresholdFromWeeksOut: 15, easyShare: 0.8, model: "pyramidal", minWeeks: 12 },
+  half: { label: "70.3", raceType: "triathlon_half", duathlon: false, km: { swim: 1.9, ride: 90, run: 21.1 }, growth: 1.05, maxRatio: [[8, 1.6], [0, 1.8]], lowBaseHours: 8, lowBaseRatio: 2, taper: [0.75, 0.55, 0.3], defaultShare: { swim: 0.22, ride: 0.48, run: 0.3 }, sessions: { swim: 3, ride: 3, run: 3 }, sessionsHighVolume: { from: 14, sessions: { swim: 4, ride: 4, run: 4 } }, longRideTop: 4, longRideSplitShare: 0.8, longRunTop: 110, longSwimTop: 3e3, brickRun: [15, 30], brickRunLate: null, brickSession: [75, 135], brickTwoLateWeeks: 0, racePaceRideShare: [0.2, 0.35], racePaceFromWeeksOut: 8, racePaceRun: null, racePaceBrickWeeksOut: 0, thresholdFromWeeksOut: 15, easyShare: 0.8, model: "pyramidal", minWeeks: 12 },
   // growth 5%: observed T02 load x1.57 to week 11 (4.6% a week), P1 about 6% from a 6 h start; extrapolated Run marathon. maxRatio 1.6 from 10 h, 2.0 from 6 to 10 h, 2.6 below: observed T02 x1.57, T01 x1.8, P1 x2.6; the steps extrapolated from the marathon's ratioByStartKm.
   // lowBase 10 h up to 2.5: observed T11 13.9 ± 5 h (n = 184; hours did not predict time, r = −0.09), T02 12.9 h, P13 mid-pack 12.5 h, P14 8 to 12 h; convention. Peak 3 weeks out: observed plans P1 week 17 of 20, P4; real athletes peaked 6 to 8 weeks out (T02).
   // taper 75/55/30%: observed T02 last three weeks 0.76/0.56/0.20 of peak, P1 about 0.7/0.5/0.15; extrapolated Run marathon 75/55/25; T08 41 to 60% cut, T28 exponential beats step.
@@ -2261,7 +2363,8 @@ function triRaceWeekTargets(input, baseWeeks) {
   const lastDays = Math.round(Number(input.last_week_days) || 7);
   const strengthOn = input.strength !== false;
   const shares = triSharesOf(input.sport_hours || R.defaultShare);
-  const peakWeek = N - R.taper.length;
+  const noTaper = input.no_taper === true;
+  const peakWeek = N - (noTaper ? 0 : R.taper.length);
   const normal = Math.min(triMaxRatio(input.race, H), Math.pow(R.growth, peakWeek - 1));
   const needed = Math.pow(R.lowBaseHours / H, 1 / G.hoursPower);
   const ratio = H < R.lowBaseHours && needed > normal ? Math.max(normal, Math.min(needed, R.lowBaseRatio, Math.pow(R.growth, peakWeek - 1))) : normal;
@@ -2284,14 +2387,17 @@ function triRaceWeekTargets(input, baseWeeks) {
       kind = w === N ? "race_week" : "taper";
     } else {
       tss = S * Math.pow(ratio, (w - 1) / Math.max(1, peakWeek - 1));
-      if (w === peakWeek) kind = "peak";
+      if (noTaper && w === N) {
+        tss *= G.bRace.week;
+        kind = "race_week";
+      } else if (w === peakWeek) kind = "peak";
       else if (bWeeks.includes(w)) {
         tss *= G.bRace.week;
         kind = "b_race";
       } else if (bWeeks.includes(w - 1)) {
         tss *= G.bRace.after;
         kind = "b_recovery";
-      } else if (bWeeks.includes(w + 1)) tss *= G.bRace.before;
+      } else if (bWeeks.includes(w + 1) || noTaper && w === N - 1) tss *= G.bRace.before;
       else if (isLighter(w)) {
         tss *= G.lighter;
         kind = "lighter";
@@ -2305,7 +2411,7 @@ function triRaceWeekTargets(input, baseWeeks) {
       let long;
       let nextBest = best;
       if (w > peakWeek) long = w === N ? 0 : Math.min(top, best) * (G.longTaper[taperIndex] ?? G.longTaper[G.longTaper.length - 1]);
-      else if (kind === "b_race") long = 0;
+      else if (kind === "b_race" || kind === "race_week") long = 0;
       else if (kind === "b_recovery") long = best * 0.5;
       else if (kind === "lighter") long = best * G.longLighter;
       else {
@@ -2520,7 +2626,8 @@ function reconcileTriRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "") {
       const sessions = list.filter((w) => !isNote(w) && triSportOfItem(w) === sport && Number(w.duration_minutes) > 0);
       if (!sessions.length) continue;
       const longMinutes = !target ? 0 : sport === "ride" ? target.long_ride_minutes : sport === "run" ? target.long_run_minutes : 0;
-      const long = longMinutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")))) || longestOf(sessions) : null;
+      const notLong = (w) => /tempo|threshold|vo2|sweet ?spot|torque|interval|brick/i.test(String(w.title || ""));
+      const long = longMinutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")) && !notLong(w))) || longestOf(sessions.filter((w) => !notLong(w) && parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT5 || step.seconds <= 30))) : null;
       if (long && Math.abs(Number(long.duration_minutes) - longMinutes) > Math.max(5, longMinutes * 0.05)) fit(long, longMinutes);
       const sportMinutes = !target ? 0 : Math.round((sport === "ride" ? target.ride_hours : sport === "run" ? target.run_hours : target.swim_hours) * 60);
       const easy = sessions.filter((w) => w !== long && parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT5 || step.seconds <= 30));
@@ -2629,17 +2736,18 @@ function estimateRaceLoad(race, ctx) {
   if (sport === "ride") {
     const found2 = rideEventOf(race);
     const event2 = found2 && found2 !== "other" ? found2 : planEvent;
-    const share = event2 ? RIDE_RACE.raceHrShare[event2] : void 0;
-    if (!event2 || !share) return null;
+    if (!event2 || !RIDE_RACE_RULES[event2]) return null;
     const hours = ownHours ?? rideEventHours(race, event2) ?? RIDE_RACE_RULES[event2].eventHours;
-    const part = hrPart(RIDE_RACE_RULES[event2].label, "ride", hours, share, ctx.anchorsFor("ride"));
+    const d = rideRaceEstimateDetail(event2, hours, ctx.anchorsFor("ride"));
+    if (!d) return null;
+    const part = { label: RIDE_RACE_RULES[event2].label, profile: "ride", hours: round16(hours), hrShare: d.share, pacePct: null, IF: d.IF, raceHr: d.raceHr, lthr: d.lthr, fallback: d.fallback, powerIF: d.powerIF, tss: d.tss };
     return { sport, event: event2, label: part.label, hours: part.hours, tss: part.tss, parts: [part] };
   }
   if (sport === "run") {
     const found2 = raceDistanceOf(race);
     const distance = found2 && found2 !== "other" ? found2 : planEvent;
     const kmh = Number(ctx.runThresholdKmh);
-    if (!distance || !RUN_RACE_RULES[distance]) return null;
+    if (!distance || !RUN_RACE_RULES[distance] || !(RUN_RACE_RULES[distance].km > 0)) return null;
     const pct = racePacePercent(distance, kmh > 0 ? kmh : null);
     const IF = pct / 100;
     const hours = ownHours ?? (kmh > 0 ? RUN_RACE_RULES[distance].km / (kmh * IF) : null);
@@ -2689,7 +2797,7 @@ function estimateRaceLoad(race, ctx) {
 }
 
 // entry.ts
-var USAGE = `Montis race plans (Run: marathon, half, 10k, 5k, 50k, 100k; Ride: crit, road, tt, cx, xc, fondo, gravel; Nordic ski: 10k, 15k, 30k, marathon, long;
+var USAGE = `Montis race plans (Run: marathon, half, 10k, 5k, 50k, 100k, backyard; Ride: crit, road, tt, cx, xc, fondo, gravel; Nordic ski: 10k, 15k, 30k, marathon, long;
 Triathlon: sprint, olympic, half, ironman, du_sprint, du_standard; Rowing: 2k, head, half, marathon)
   node race_plan.js rules                                   every sport's constants and rule tables
   node race_plan.js models                                  the training models (theme, polarised, pyramidal, ronnestad, singles) and their rules
@@ -2702,6 +2810,7 @@ Triathlon: sprint, olympic, half, ironman, du_sprint, du_standard; Rowing: 2k, h
   node race_plan.js tri-start <event> '<triBaselineJSON>' [fallbackHours] [fallbackTss]
   node race_plan.js run-pace marathon|half|10k|5k|50k|100k [thresholdKmh]
   node race_plan.js run-weeks|ride-weeks|ski-weeks|row-weeks|tri-weeks '<inputJSON>' ['<baseWeeksJSON>']
+  node race_plan.js run-weeks '<runInputJSON>' ['<baseWeeksJSON>'] [PACE|HR|POWER]   a backyard's yard weeks carry long_run_text
   node race_plan.js run-prompt '<runInputJSON>' [PACE|HR|POWER]
   node race_plan.js ride-prompt|ski-prompt|row-prompt|tri-prompt '<inputJSON>'
   node race_plan.js run-reconcile '<weeksJSON>' '<targetsJSON>' [PACE|HR|POWER] ['<bRaceDatesJSON>'] [raceDate] [distance]
@@ -2752,8 +2861,13 @@ function main(argv) {
       return out(triRaceStart(a, arg(b, null), c ? Number(c) : 6, d ? Number(d) : void 0));
     case "run-pace":
       return out({ pace_percent: racePacePercent(a, b ? Number(b) : null) });
-    case "run-weeks":
-      return out(runRaceWeekTargets(arg(a), arg(b)));
+    case "run-weeks": {
+      const input = arg(a);
+      return out(runRaceWeekTargets(input, arg(b)).map((week) => {
+        const text = backyardLongRunText(input, week, c || "PACE");
+        return text ? { ...week, long_run_text: text } : week;
+      }));
+    }
     case "ride-weeks":
       return out(rideRaceWeekTargets(arg(a), arg(b)));
     case "ski-weeks":

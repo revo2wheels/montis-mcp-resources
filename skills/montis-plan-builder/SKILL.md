@@ -2,13 +2,13 @@
 name: montis-plan-builder
 description: Build a multi-week, block-periodised Montis training plan from authorized Intervals.icu data — governed weekly TSS/hours targets, event-aware structure, race plans for an A race in Run (marathon, half, 10K, 5K, 50 km, 100 km), Ride (crit, road race, time trial, cyclocross, XC MTB, gran fondo, gravel), Nordic ski, triathlon, duathlon and rowing, race seasons, training models, valid Intervals.icu workouts — and write it to the athlete's calendar on confirmation.
 metadata:
-  version: "2.0.10"
-  updated: "2026-11-26"
+  version: "2.0.11"
+  updated: "2026-12-09"
 ---
 
 # Montis Plan Builder
 
-> Version 2.0.10, updated 2026-11-26. If you installed this skill from a zip file, there is no automatic update: delete it in Claude or ChatGPT and upload the latest zip from montis.icu.
+> Version 2.0.11, updated 2026-12-09. If you installed this skill from a zip file, there is no automatic update: delete it in Claude or ChatGPT and upload the latest zip from montis.icu.
 
 Generate a full, multi-week periodised training plan (the app's "Plan Builder" workflow) for the connected athlete or an authorized coached athlete, then write it to their Intervals.icu calendar. This is the structured, whole-block planner: it enforces a deterministic weekly load ramp and reconciles every week's totals to target. For a single workout or a conversational "what should I do next", use the `montis-coaching` skill instead.
 
@@ -30,11 +30,11 @@ Follow these steps in order. Do not skip the deterministic target step — the p
 - **Target event(s)**, priority, date, terrain.
 - Any **custom instructions**.
 
-**Race plan:** a plan up to an **A race** in Run (marathon, half marathon, 10K, 5K, 50 km, 100 km), Ride (crit, road race, time trial, cyclocross, XC MTB, gran fondo, gravel), Nordic ski (10 km to 90 km), triathlon or duathlon (sprint to Ironman) or rowing (2 km, head race, half and full marathon) is a race plan. Its weeks come from the athlete's own last 4 weeks of that sport and the race, not from the start TSS, block cycle and growth limits above: see `references/race_plans.md`. Only an A race gets a taper. A plan up to a B or C race uses the general plan and runs to race day; say that race plans with a taper need an A race.
+**Race plan:** a plan up to a race in Run (marathon, half marathon, 10K, 5K, 50 km, 100 km, backyard), Ride (crit, road race, time trial, cyclocross, XC MTB, gran fondo, gravel), Nordic ski (10 km to 90 km), triathlon or duathlon (sprint to Ironman) or rowing (2 km, head race, half and full marathon) is a race plan. Its weeks come from the athlete's own last 4 weeks of that sport and the race, not from the start TSS, block cycle and growth limits above: see `references/race_plans.md`. Only an A race gets a taper. A plan up to a B or C race takes its race plan with no taper (`"no_taper": true`): the build runs on to the race, the week before the race at 90%, race week at 75% with no long session.
 
 **Race season:** three or more races on the calendar inside a plan up to a date (Ride, Run, Nordic ski, rowing) make a race season: each race is its week's hard session, one quality session midweek, openers the day before, the long session the day after a short race, the load held at the start. Ask whether the athlete wants the races treated so; see `references/race_plans.md` step 6.
 
-**Race load:** a race inside the plan with no planned load counts an estimate from the race studies through the athlete's LTHR and max HR (runs by pace): `scripts/race_plan.js race-load`. Show it as an estimate (≈) and count it in the week.
+**Race load:** a race inside the plan with no planned load counts an estimate from the race studies through the athlete's LTHR and max HR (runs by pace; a time trial, and a gravel or ultra race of 8 hours and longer, at an intensity from published race power, with no heart rate in it): `scripts/race_plan.js race-load`. Show it as an estimate (≈) and count it in the week.
 
 ### 2. Read the athlete context — the weekly report is the primary source
 
