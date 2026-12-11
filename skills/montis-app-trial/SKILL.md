@@ -18,7 +18,7 @@ This skill ships a working page: `references/montis-today.html`. Start from it r
 
 ## Before you build
 
-1. Call `connection_status`. If it is not connected, stop and tell the user to add the Montis connector (https://www.montis.icu/setup-claude), then ask again.
+1. Call `connection_status`. If it is not connected, stop and tell the user to add the Montis connector from Claude's directory (https://claude.ai/plugins/id/plugin_01RSnwooAnZywsVEbfuPSmKX?via=directory), then ask again.
 2. Find the connector's exact display name in this conversation, as the user's connector list shows it (commonly "Montis ICU Coach (MCP)", but people name it themselves, e.g. "Montis coach"). Never guess it. If more than one Montis connector is connected (for example a staging one), ask the user which one the app should use.
 3. In the reference page, replace `__MONTIS_CONNECTOR_NAME__` with that exact name. The page declares and calls the connector by this name only, and the error line quotes it.
 4. If you can, call each tool below once to check the answer shape still matches. Learn the shape only: never put the user's values into the page as samples.
@@ -82,7 +82,7 @@ Each section loads on its own, fails on its own, and shows its own error line wi
 
 ## Failures (one plain line per failed section, with Try again)
 
-- Connector not added or wrong name: "This app looks for a connector named “<exact name>”. Add the Montis connector in Claude under Plugins, Connectors. If yours has another name, ask Claude to rebuild the app."
+- Connector not added or wrong name: "This app looks for a connector named “<exact name>”. Add Montis ICU Coach (MCP) from Claude's connector directory. If yours has another name, ask Claude to rebuild the app."
 - Sign-in lapsed: "Reconnect the Montis connector."
 - Not allowed for this page: "Choose Allow when Claude asks."
 - Montis unreachable: "Montis did not answer just now. Try again in a moment."

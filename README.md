@@ -71,12 +71,15 @@ intervals-mcp
 
 #### Claude
 
-The Claude app connects with the predefined public client:
+Montis ICU Coach (MCP) is in Claude's connector directory. Open https://claude.ai/plugins/id/plugin_01RSnwooAnZywsVEbfuPSmKX?via=directory, add it to Claude and press **Connect**. If you already added Montis by hand, you can keep using it. You don't need both.
+
+If you can't use the directory, add Montis by hand as a custom connector:
 
 1. Open https://claude.ai/plugins?filter=connectors-only and choose **+ Custom**.
 2. Add Name `Montis icu Coach MCP` and server URL: `https://montis.icu/mcp`
 3. Choose Continue and select `Sign in now` (it wil default to CIMD) then `Add`
-4. Claude will auto connect if you are already logged into Montis and Intervals.icu or prompt for authentication. Click `Allow` if prompted. 
+
+Either way, Claude will auto connect if you are already logged into Montis and Intervals.icu or prompt for authentication. Click `Allow` if prompted. 
 
 Then add the two Montis Skills. Download them:
 

@@ -347,7 +347,7 @@ textarea { width: 100%; min-height: 90px; font: inherit; color: var(--fg); backg
   const statusColor = (s) => STATUS[String(s || "").toLowerCase()] || "var(--muted)";
 
   const ERR = {
-    add: `This app looks for a connector named “${SERVER}”. Add the Montis connector in Claude under Plugins, Connectors. If yours has another name, ask Claude to rebuild the app.`,
+    add: `This app looks for a connector named “${SERVER}”. Add Montis ICU Coach (MCP) from Claude's connector directory. If yours has another name, ask Claude to rebuild the app.`,
     reauth: "Reconnect the Montis connector.",
     allow: "Choose Allow when Claude asks.",
     down: "Montis did not answer just now. Try again in a moment.",
