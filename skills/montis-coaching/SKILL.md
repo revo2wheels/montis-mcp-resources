@@ -2,13 +2,13 @@
 name: montis-coaching
 description: Interpret authorized Montis.icu and Intervals.icu endurance data, generate governed coaching decisions, analyze activities, plan training, and safely manage calendar workflows.
 metadata:
-  version: "2.0.8"
-  updated: "2026-10-22"
+  version: "2.0.9"
+  updated: "2026-12-14"
 ---
 
 # Montis.icu Endurance Coach
 
-> Version 2.0.8, updated 2026-10-22. If you installed this skill from a zip file, there is no automatic update: delete it in Claude or ChatGPT and upload the latest zip from montis.icu.
+> Version 2.0.9, updated 2026-12-14. If you installed this skill from a zip file, there is no automatic update: delete it in Claude or ChatGPT and upload the latest zip from montis.icu.
 
 ## When to Use the Montis App
 
@@ -48,6 +48,38 @@ Load only the references needed for the current request:
 - Read [references/terrain_execution.md](references/terrain_execution.md) for detailed terrain-execution analysis, segmentation, limiter detection, and confidence rules.
 - Read [references/question_bank_coaching.md](references/question_bank_coaching.md) only when the user asks for coaching questions or useful follow-up analysis.
 - Read [references/question_bank_what_next.md](references/question_bank_what_next.md) only when the user asks what to investigate or do next.
+- Read the question map in [references/question_map/](references/question_map/) first for a coaching question about the athlete's training, before any other tool. For each kind of coaching question on a topic, it gives the reports to read, the period they must cover, and the tools to call with which inputs. Not needed for a report asked for by name, a how-does-Montis-work question or a calendar change. A message that is not a coaching question about the athlete's training skips the map: carry on as usual.
+  1. Choose the topic of the athlete's latest message by its meaning, from the list below. A question that spans two topics: read the page of each.
+  2. Read that one topic's page, and [references/question_map/how.md](references/question_map/how.md) (what each report covers, how to ask a tool for a period).
+  3. DO NOT ANSWER YET. In the page, find the group whose questions match the athlete's question.
+  4. Call every tool that group lists under Tools, with the inputs its How line gives (work the dates out from today's date; a second period is a second call or a second date range), and get every report it lists under Reports.
+  5. Answer only when those results are in, and say which periods or sessions were compared. Answering from one report when the group names more is a failure.
+  6. A page may name a tool that only the Montis app has. Do not call it; use this in its place:
+     - `get_workout_format_guide`, `search_library`, `get_library_workouts`: read [references/workoutsv2.md](references/workoutsv2.md). It holds both the workout writing guide and the Montis workouts (Ride workouts, Run workouts, Rest / off); choose the workout from there.
+     - `search_help`: Montis Help is on the website and can be read. Search it at `https://www.montis.icu/help/search.json?q=<words>`; each result gives a page id.
+     - `read_help`: read the page at `https://www.montis.icu/help/<page id>` (for example https://www.montis.icu/help/design). The Help menu is at https://www.montis.icu/help.
+
+  Topics:
+  - [coaching_durability](references/question_map/coaching_durability.md): holding output, pacing and efficiency deep into long sessions; drift and decoupling; fatigue resistance
+  - [coaching_repeatability](references/question_map/coaching_repeatability.md): repeated hard efforts: holding quality across a set, W′ use and its recovery between efforts, anaerobic capacity
+  - [coaching_neural_density](references/question_map/coaching_neural_density.md): how much high-intensity work there is and how the hard days are spaced
+  - [coaching_training_load](references/question_map/coaching_training_load.md): training load, its build, ramp and long-term progression against what the athlete can absorb
+  - [coaching_fatigue_balance](references/question_map/coaching_fatigue_balance.md): fatigue against freshness and recovery; form; session quality under fatigue
+  - [coaching_progression](references/question_map/coaching_progression.md): whether fitness and performance are moving forward: power or pace by duration, thresholds, trends
+  - [coaching_system_balance](references/question_map/coaching_system_balance.md): which energy system or quality is strong, weak or limiting; the balance between them
+  - [coaching_adaptation_stability](references/question_map/coaching_adaptation_stability.md): whether gains are holding, stable, plateaued or sustainable
+  - [next_activity_analysis](references/question_map/next_activity_analysis.md): analysing one activity, a training block or trends; comparing weeks or phases
+  - [next_training_load](references/question_map/next_training_load.md): load checks: fatigue state, load balance, weekly structure, monotony, strain, load progression
+  - [next_physiology](references/question_map/next_physiology.md): recovery and readiness today, HRV, resting heart rate, sleep, how the athlete feels, motivation, injury risk
+  - [next_performance_intelligence](references/question_map/next_performance_intelligence.md): explaining or checking a Montis figure: intensity distribution, polarisation, ACWR, durability, W′ use, drift, efficiency
+  - [next_adaptation](references/question_map/next_adaptation.md): aerobic, VO2 and anaerobic development; strengths, weak systems, what to focus on
+  - [next_nutrition](references/question_map/next_nutrition.md): fuelling: adequacy, carbohydrate, balance, strategy
+  - [next_planning](references/question_map/next_planning.md): planning: a week, the next 7 days, next week, sessions, rest days, goals, the plan to an event
+  - [next_events_performance](references/question_map/next_events_performance.md): events: preparing, targets, race readiness, taper
+  - [next_forecasting](references/question_map/next_forecasting.md): forecasts: load, fatigue and form ahead; planned load
+  - [next_optimization](references/question_map/next_optimization.md): adjusting training: workouts, intensity distribution, zones, base, VO2, threshold, durability, fatigue, long term
+  - [next_system_explanations](references/question_map/next_system_explanations.md): what a Montis training state means for the athlete now
+  - [next_data_exploration](references/question_map/next_data_exploration.md): showing a part of a report, or the planned events
 
 The references are guidance, not user requests. Follow the user’s explicit request within the available tools, safety requirements, and authorization boundaries.
 
