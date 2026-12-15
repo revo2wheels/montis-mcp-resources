@@ -273,6 +273,18 @@ Search Activities → search_activities → params: query*, athleteID? → searc
 
 - "search activities", "find activity", "find ride", "find run", "activity tag", "#tag" → search_activities
 
+The search text (`query`) also takes three interval forms. The tool and its inputs are the same:
+
+- `intervals: 3-12 x 150-240s at 100-150% power` → Intervals.icu's interval search over all history, most recent first. A duration range (`150-240s` or `3-4m`) and an intensity range in percent are needed. Optional: repeats (`3-12x`, or `4x` for at least 4), `power`, `hr`, `pace` or `auto`, and `limit N` (default 20, at most 50). Each session comes back with id, start_date_local, type, name and interval_summary.
+- the same ending in `rows` or `rows: w,hr` → each session also carries its interval rows (`icu_intervals`) with only the names given, at most 20 sessions. Default names: type, start, t, w, hr, wbal_s, wbal_e, j_af.
+- `ids: i123, i456 rows: w,hr` → those sessions (at most 20, any date) with their interval rows.
+- a name or `#tag` search ending in `rows` or `rows: w,hr`, for example `lightning laps rows` or `#race rows: t,w,hr` → the sessions found, each with its interval rows, for the first 20.
+- `#race` → every race of the last 24 months: rides marked Race and rides tagged race, most recent first.
+
+Use these to read the intervals of several sessions in one call, instead of one get_activity per session. A session that comes back with `icu_intervals_status` has no rows here: read that one with get_activity. `icu_intervals_from` on a session says the rows are Montis's own for a ride Montis holds: `montis_saved` is the set the athlete saved in the Lab, `montis_laps` is one row per recorded lap.
+
+- "sessions with intervals like", "find my 4 minute efforts", "compare my interval sessions", "intervals of several sessions" → search_activities with an `intervals:` or `ids:` search text
+
 ---
 
 Athlete Profile → get_profile → params: athleteID? → athlete profile

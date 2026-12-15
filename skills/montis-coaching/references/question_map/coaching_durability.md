@@ -11,8 +11,8 @@ What to read before answering each question of this topic. A report counts wheth
 ## Group 2
 - Questions: Did aerobic stability hold across longer sessions this week?
 - Reports: Weekly report (last 7 days)
-- Tools: get_activities, get_activity
-- How: get_activities for this week's long sessions (decoupling, moving_time); get_activity for their intervals
+- Tools: get_activities, search_activities
+- How: get_activities for this week's long sessions (decoupling, moving_time); search_activities with `ids: <those sessions> rows: t,w,spd,hr,dec` for their intervals, in one call
 
 ## Group 3
 - Questions: Is decoupling suggesting durability strain or normal fatigue? | Are endurance sessions reinforcing durability or exposing drift? | Is decoupling revealing durability limits or expected fatigue?
@@ -23,14 +23,14 @@ What to read before answering each question of this topic. A report counts wheth
 ## Group 4
 - Questions: Am I able to maintain output late in sessions or drifting early? | Am I maintaining control across extended efforts? | Am I sustaining steady output late in longer sessions? | Am I finishing longer efforts with the same control I started with? | Am I maintaining aerobic efficiency late in workouts?
 - Reports: Weekly report (last 7 days)
-- Tools: get_activities, get_activity, get_activity_power_curve, get_activity_pace_curve, analyze_activity_terrain_execution
-- How: decoupling is itself the late-vs-early figure (second half against first half) for every session in one get_activities call; the weekly durability block sums it (mean/max, high_drift_sessions_7d, long_sessions_7d, state); for the long sessions read get_activity: interval watts/pace and dec in order; rides: get_activity_power_curve kj0/kj1 for power after the athlete's kJ levels; runs: interval GAP in order or terrain execution segments in route order
+- Tools: get_activities, search_activities, get_activity_power_curve, get_activity_pace_curve, analyze_activity_terrain_execution
+- How: decoupling is itself the late-vs-early figure (second half against first half) for every session in one get_activities call (fields decoupling, moving_time); the weekly durability block sums it (mean/max, high_drift_sessions_7d, long_sessions_7d, state); for the long sessions, search_activities with `ids: <the long sessions> rows: w,spd,gap,dec` in one call: interval watts/pace and dec in order; rides: get_activity_power_curve kj0/kj1 for power after the athlete's kJ levels; runs: interval GAP in order or terrain execution segments in route order
 
 ## Group 5
 - Questions: Is pacing stability improving across longer rides? | Is pacing stability improving under fatigue?
 - Reports: Weekly report, Season report (last 7 days and this 90-day block)
-- Tools: get_activities, get_activity
-- How: variability index is Montis's pacing-stability measure (the Lab labels a session steady or stochastic from it) and the reports carry it as mean_variability_index_7d and _90d; filter get_activities to the long rides (moving_time) and compare icu_variability_index and decoupling across the period; get_activity for interval watts in order on chosen rides
+- Tools: get_activities, search_activities
+- How: variability index is Montis's pacing-stability measure (the Lab labels a session steady or stochastic from it) and the reports carry it as mean_variability_index_7d and _90d; filter get_activities to the long rides (moving_time) and compare icu_variability_index and decoupling across the period; search_activities with `ids: <the chosen rides> rows: w` for interval watts in order on chosen rides, in one call
 
 ## Group 6
 - Questions: Am I holding efficiency deeper into sessions than before?
@@ -47,8 +47,8 @@ What to read before answering each question of this topic. A report counts wheth
 ## Group 8
 - Questions: Is fatigue affecting pacing earlier than expected?
 - Reports: Weekly report (last 7 days)
-- Tools: get_activity, get_event, get_activities
-- How: expected = the planned workout (paired_event_id -> get_event steps and targets; compliance) and the athlete's own earlier sessions of that workout; read interval watts/pace and dec in order against the plan's steps; the engine's 5% drift line (high_drift_sessions, the Lab's drift flag) marks drift
+- Tools: search_activities, get_event, get_activities
+- How: expected = the planned workout (paired_event_id -> get_event steps and targets; compliance; both from get_activities) and the athlete's own earlier sessions of that workout; read interval watts/pace and dec in order against the plan's steps: search_activities with `ids: <this session and those earlier sessions> rows: t,w,spd,dec` in one call; the engine's 5% drift line (high_drift_sessions, the Lab's drift flag) marks drift
 
 ## Group 9
 - Questions: Is aerobic durability keeping pace with training load? | Is durability responding to recent training stimulus? | Is durability developing in line with training volume?

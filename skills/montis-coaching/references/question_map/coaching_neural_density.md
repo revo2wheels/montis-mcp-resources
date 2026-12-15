@@ -51,5 +51,5 @@ What to read before answering each question of this topic. A report counts wheth
 ## Group 9
 - Questions: Is neural load helping build repeatable performance?
 - Reports: Weekly report, Season report, Summary report (this block and the one before (summary with dates))
-- Tools: get_activities, get_activity
-- How: get_activities with each block's dates: start_date_local, icu_joules_above_ftp, icu_intensity, icu_max_wbal_depletion, icu_rolling_w_prime per session; get_activity for comparable hard sessions in each block: w, wbal_s, wbal_e per interval in order
+- Tools: get_activities, search_activities
+- How: get_activities with each block's dates: start_date_local, icu_joules_above_ftp, icu_intensity, icu_max_wbal_depletion, icu_rolling_w_prime per session; search_activities with `intervals: <ranges> rows: w,wbal_s,wbal_e` finds comparable hard sessions in each block and reads them in one call (the ranges from the efforts asked about, e.g. `intervals: 3-12 x 150-240s at 100-150% power`): w, wbal_s, wbal_e per interval in order; the search covers all history, most recent first (limit up to 20): compare the earlier block's sessions with the recent ones by start_date_local
