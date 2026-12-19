@@ -2288,10 +2288,6 @@ function triRaceOfLegs(races) {
   const sum = (list) => list.every((v) => v > 0) ? list.reduce((a, v) => a + v, 0) : 0;
   return { name: String(all[0].name || all[0].title || ""), distance: sum(metres), moving_time: sum(seconds), ride_leg_seconds: Number(legs.get("ride").moving_time || 0) };
 }
-function triInputOf(input) {
-  const event = input?.event;
-  return input && !input.race && event ? { ...input, race: event } : input;
-}
 function triLongRideTop(event, bikeSplitHours) {
   const R = rulesOf5(event);
   return R.longRideSplitShare > 0 && bikeSplitHours > 0 ? Math.min(R.longRideTop, round15(R.longRideSplitShare * bikeSplitHours)) : R.longRideTop;
@@ -2503,6 +2499,10 @@ function triRaceWeekTargets(given, baseWeeks) {
   }
   return out;
 }
+function triInputOf(input) {
+  const event = input?.event;
+  return input && !input.race && event ? { ...input, race: event } : input;
+}
 function triRacePromptRules(given) {
   const input = triInputOf(given);
   const R = rulesOf5(input.race);
@@ -2527,13 +2527,13 @@ ${du ? "DUATHLON" : "TRIATHLON"} ${R.label.toUpperCase()} PLAN (these rules outr
 Every week in 'WEEKS TO GENERATE' carries week_kind, swim_hours, ride_hours, run_hours, swim_sessions, ride_sessions, run_sessions, long_ride_minutes, long_run_minutes, long_swim_metres, brick_sessions, brick_run_minutes, brick_minutes, brick_race_pace, quality_per_sport, quality_kind, race_pace_ride_minutes, race_pace_run_minutes and strength_sessions. The code has set these. Follow them.
 1. HOURS PER SPORT: the week's ${sports} sessions add up to swim_hours, ride_hours and run_hours (each within 10%). A brick's ride counts as ride time and its run as run time. Never move one sport's hours into another.
 2. SESSIONS: write exactly swim_sessions "type": "Swim" sessions, ride_sessions "type": "Ride" sessions and run_sessions "type": "Run" sessions (a brick's ride and run count among them); strength is extra. A rest day is a note (category NOTE), never a workout.
-3. LONG SESSIONS: when long_ride_minutes is above 0, one ride is the long ride of exactly that length, easy (Z2) apart from rule 7; when long_run_minutes is above 0, one run is the long run of exactly that length, easy apart from rule 7, never on the day before or the day of the long ride unless it is the brick${R.longSwimTop ? `; when long_swim_metres is above 0, one swim is the long swim of that many metres, easy and steady` : ""}. Never make them longer, and never move the week's spare minutes into them.
+3. LONG SESSIONS: when long_ride_minutes is above 0, one ride is the long ride of exactly that length, easy (Z2) apart from rule 7; when long_run_minutes is above 0, one run is the long run of exactly that length, easy apart from rule 7, never on the day before or the day of the long ride unless it is the brick${R.longSwimTop ? `; when long_swim_metres is above 0, one swim is the long swim, that many metres as steps in metres (rule 9), easy and steady` : ""}. Never make them longer, and never move the week's spare minutes into them.
 4. BRICKS: write exactly brick_sessions brick${du ? "s" : "s"} that week; ${brick}. When brick_sessions is 0, none.
 5. HARD SESSIONS: write exactly quality_per_sport hard session in each sport that week, on two intensive days (two sports' hard sessions may share a day, morning and afternoon; the third on the other day), never two hard days in a row and never the day before the long ride. quality_kind "threshold": a tempo, threshold or VO2 set (ride 3 x 10 to 12 minutes at 95 to 100% of FTP or 5 x 4 minutes at 110 to 115%; run 3 x 8 to 10 minutes at threshold pace or 5 x 4 minutes at 5K effort${du ? "" : "; swim 10 x 200 or 5 x 400 at threshold pace with 20 to 30 seconds rest"}). quality_kind "base": strides, hills and ${du ? "cadence" : "technique"} work only (6 to 10 x 20 to 30 seconds fast with full recovery inside an easy session). In a lighter, taper or race week the hard session is short (4 x 3 minutes at Z4), in race week 3 to 4 days before the race.
 6. EASY: at least ${easy}% of the week's time is easy, Z1 to Z2. Easy means easy in every sport.
 7. RACE PACE: ${racePace.length ? racePace.join("; ") : "no race-pace blocks; the hard sessions and the brick carry the intensity"}.${racePace.length ? " The race-pace block stays inside the long session, not a third hard session." : ""}
 8. STRENGTH: write exactly strength_sessions sessions of whole-body strength that week ("type": "WeightTraining", 40 to 50 minutes: squat or leg press, hip hinge, single-leg work, trunk, pull; sets x reps at RPE, never a weight), on a day with an easy session or a rest day, never the day before a hard session or the long ride; when it is 0, none.
-9. STEPS: every step line starts with "- " and holds a time written like 40m, 1h30m or 90s, never in words such as "40 minutes", and a target: rides in % of FTP or power zones ("- 20m 70%", "- 40m Z2"), runs in pace zones or % Pace ("- 40m Z2 Pace", "- 8m 100% Pace")${du ? "" : `, swims in TIME with pace zones ("- 20m Z2 Pace", "- 4m Z4 Pace" in a repeat), never in metres as the step: the swim's metres go in its title ("Swim 2,500 m: ...") and its sets in words in the description's first line`}. Repeats use a header line such as "5x" with a blank line before and after. A session with no such step lines is wrong.
+9. STEPS: every step line starts with "- " and holds a time written like 40m, 1h30m or 90s${du ? "" : " (a swim step its metres instead, below)"}, never in words such as "40 minutes", and a target: rides in % of FTP or power zones ("- 20m 70%", "- 40m Z2"), runs in pace zones or % Pace ("- 40m Z2 Pace", "- 8m 100% Pace")${du ? "" : `. Swims are in METRES with pace zones, the unit written mtr ("- 400mtr Z2 Pace", "- 100mtr Z4 Pace" in a repeat), never m (Intervals.icu reads "200m" as 200 minutes) and never in time, except rests. A rest is a line written exactly "- 20s intensity=rest" (seconds only, no zone, no label): after a rep at Z3 or Z4, 15s up to 50 m, 20s for 75 to 200 m, 30s for 300 m and more; after a rep at Z5, 30s for 25 m, 20s for 50 m, 30s for 75 to 100 m, 45s for 150 m and more; 30s after a Z2 rep in a repeat; 15s at the end of a drill or kick round; none in the warm-up, the cool-down or a continuous swim. A swim's duration_minutes is still given: the time it is expected to take`}. Repeats use a header line such as "5x" with a blank line before and after. A session with no such step lines is wrong.
 10. PROGRESS: never copy a week. Each loading week must differ from the same week of the block before it, in reps, rep length or terrain.
 11. RACE WEEK: the race itself is on the calendar and is never written as a workout. Short openers the day before are fine: 20 to 30 minutes easy in one or two sports with 3 x 1 minute at Z4.${modelLine}${dates ? `
 13. B RACES: ${dates} ${input.b_race_dates && input.b_race_dates.length > 1 ? "are races" : "is a race"} on the calendar, the plan's tune-up races. Never write a race as a workout, never add a race, and write nothing hard in the 2 days before one or the day after it.${raceShare}` : `
@@ -2606,9 +2606,31 @@ function swimMetresToMinutes(description, statedMinutes) {
     return raw.replace(hit.m[0], hit.m[1] + minutes + "m");
   }).join("\n");
 }
+var METRES_PER = { mtr: 1, km: 1e3, mi: 1609.344, y: 0.9144, yd: 0.9144 };
+var DISTANCE_TOKEN = /\b(\d+(?:\.\d+)?)(mtr|km|mi|yd?)\b/i;
+var SWIM_SECONDS_PER_METRE = 60 / 50;
+function distanceInTime(description, statedMinutes, fallbackSecondsPerMetre) {
+  const text = String(description || "");
+  if (!hasDistanceStep(text)) return null;
+  const lines = text.split("\n");
+  const metresOf = lines.map((line) => {
+    const d = DISTANCE_STEP.test(line) && !DURATION.test(line) ? DISTANCE_TOKEN.exec(line) : null;
+    return d ? Number(d[1]) * (METRES_PER[d[2].toLowerCase()] || 1) : 0;
+  });
+  const inSeconds = (perMetre2) => lines.map((line, i) => metresOf[i] > 0 ? line.replace(DISTANCE_TOKEN, `${Math.max(1, Math.round(metresOf[i] * perMetre2))}s`) : line).join("\n");
+  const steps = parseSteps(inSeconds(1));
+  const metres = steps.filter((s) => metresOf[s.line] > 0).reduce((sum, s) => sum + s.seconds * s.repeats, 0);
+  const timed = steps.filter((s) => !(metresOf[s.line] > 0)).reduce((sum, s) => sum + s.seconds * s.repeats, 0);
+  if (!metres) return null;
+  const perMetre = statedMinutes * 60 > timed ? (statedMinutes * 60 - timed) / metres : fallbackSecondsPerMetre;
+  return perMetre > 0 ? inSeconds(perMetre) : null;
+}
+var itemInTime = (w, text = String(w?.description || "")) => distanceInTime(text, Number(w?.duration_minutes) || 0, triSportOfItem(w) === "swim" ? SWIM_SECONDS_PER_METRE : 0);
 function reconcileTriRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "") {
   const out = {};
   const isNote = (w) => String(w?.category || "").toUpperCase() === "NOTE";
+  const inTime = /* @__PURE__ */ new Map();
+  const stepsOf = (w) => parseSteps(inTime.get(w) ?? String(w?.description || ""));
   for (const key of Object.keys(weeks || {})) {
     const target = targets.find((t) => t.index === Number(key));
     const list = (Array.isArray(weeks[key]) ? weeks[key] : []).filter((w) => {
@@ -2622,17 +2644,21 @@ function reconcileTriRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "") {
       const sport = triSportOfItem(w);
       if (!sport) return parseSteps(String(w?.description || "")).length || /weight|strength|yoga|core|mobility/i.test(String(w?.type || "")) ? w : { ...w, category: "NOTE", duration_minutes: 0, tss: 0 };
       const stated = Number(w.duration_minutes) || 0;
-      if (!(stated > 0) && !parseSteps(String(w.description || "")).length) return { ...w, category: "NOTE", duration_minutes: 0, tss: 0 };
       const raw = sport === "swim" ? swimMetresToMinutes(String(w.description || ""), stated) : String(w.description || "");
       const text = raw.split("\n").filter((line) => !/^\s*-.*\b(0[ms]|\d+ms)\b/.test(line)).join("\n");
-      const readable = parseSteps(sanitizeWorkoutDescription(text, w.type)).length > 0;
+      const timeCopy = itemInTime(w, text);
+      if (!(stated > 0) && !parseSteps(String(w.description || "")).length && !timeCopy) return { ...w, category: "NOTE", duration_minutes: 0, tss: 0 };
+      const readable = parseSteps(sanitizeWorkoutDescription(timeCopy ?? text, w.type)).length > 0;
       const description = readable ? text : easySteps5(stated, sport);
-      const totals = itemTotals({ ...w, description });
+      const totals = itemTotals({ ...w, description: readable && timeCopy ? timeCopy : description });
       const hardTitle = /interval|threshold|vo2|tempo|race|sprint|hill|effort|max|brick/i.test(String(w.title || ""));
-      return { ...w, ...readable || !hardTitle ? {} : { title: `Easy ${sport}` }, description, duration_minutes: totals?.minutes || stated, tss: totals?.tss || w.tss };
+      const item = { ...w, ...readable || !hardTitle ? {} : { title: `Easy ${sport}` }, description, duration_minutes: totals?.minutes || stated, tss: totals?.tss || w.tss };
+      if (readable && timeCopy) inTime.set(item, timeCopy);
+      return item;
     });
     const longestOf = (from) => from.reduce((best, w) => Number(w.duration_minutes) > Number(best?.duration_minutes || 0) ? w : best, null);
     const fit = (w, minutes) => {
+      if (inTime.has(w)) return;
       const fitted = fitToMinutes(w.description, minutes);
       if (!fitted) return;
       w.description = fitted;
@@ -2646,10 +2672,10 @@ function reconcileTriRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "") {
       if (!sessions.length) continue;
       const longMinutes = !target ? 0 : sport === "ride" ? target.long_ride_minutes : sport === "run" ? target.long_run_minutes : 0;
       const notLong = (w) => /tempo|threshold|vo2|sweet ?spot|torque|interval|brick/i.test(String(w.title || ""));
-      const long = longMinutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")) && !notLong(w))) || longestOf(sessions.filter((w) => !notLong(w) && parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT5 || step.seconds <= 30))) : null;
+      const long = longMinutes > 0 ? longestOf(sessions.filter((w) => /\blong\b/i.test(String(w.title || "")) && !notLong(w))) || longestOf(sessions.filter((w) => !notLong(w) && stepsOf(w).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT5 || step.seconds <= 30))) : null;
       if (long && Math.abs(Number(long.duration_minutes) - longMinutes) > Math.max(5, longMinutes * 0.05)) fit(long, longMinutes);
       const sportMinutes = !target ? 0 : Math.round((sport === "ride" ? target.ride_hours : sport === "run" ? target.run_hours : target.swim_hours) * 60);
-      const easy = sessions.filter((w) => w !== long && parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT5 || step.seconds <= 30));
+      const easy = sessions.filter((w) => w !== long && !inTime.has(w) && parseSteps(w.description).every((step) => step.pct === null || step.pct <= EASY_TOP_PCT5 || step.seconds <= 30));
       const easyTotal = easy.reduce((sum, w) => sum + Number(w.duration_minutes), 0);
       const others = sessions.filter((w) => !easy.includes(w)).reduce((sum, w) => sum + Number(w.duration_minutes), 0);
       const room = target && target.week_kind !== "b_race" && sportMinutes > 0 ? Math.max(MIN_SESSION_MINUTES3, sportMinutes - others) : easyTotal;
@@ -2680,7 +2706,7 @@ function reconcileTriRaceWeeks(weeks, targets, bRaceDates = [], raceDate = "") {
         }
       }
       if (target && target.quality_per_sport > 0 && ["lighter", "taper", "race_week"].includes(target.week_kind)) {
-        const have = sessions.filter((w) => !dropped.has(w) && hasTriHardSet(w.description)).length;
+        const have = sessions.filter((w) => !dropped.has(w) && hasTriHardSet(inTime.get(w) ?? w.description)).length;
         const hosts = kept.filter((w) => w !== long && Number(w.duration_minutes) >= 40 && (!raceDate || !w.date || daysApart4(String(w.date).slice(0, 10), raceDate) >= 3)).sort((x, y) => Number(y.duration_minutes) - Number(x.duration_minutes)).slice(0, Math.max(0, target.quality_per_sport - have));
         for (const host of hosts) {
           host.description = sharpSteps4(Number(host.duration_minutes), sport);

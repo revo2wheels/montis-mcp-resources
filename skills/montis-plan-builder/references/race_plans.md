@@ -128,7 +128,36 @@ Sessions are in heart-rate zones; one moderate session (4 to 6 × 8 to 15 min at
 | Longest swim | 1,500 m | 2,500 m | 3,000 m | 4,000 m | — | — |
 | Bricks | 1 a week from week 1 | 1 a week, 2 in the last 8 weeks | 1 a week, longest 2 h 15 | 1 a week, longest 3 h | 1 a week | 1 a week |
 
-The taper takes the same share in every sport with the session count kept. Rides are written in power, runs in pace, swims in time with the metres in the title; a brick is a ride and a run on the same day with "Brick" in both titles. **Strength** (`"strength": true`, on by default): 2 sessions a week in loading weeks, 1 in the taper.
+The taper takes the same share in every sport with the session count kept. Rides are written in power, runs in pace; a brick is a ride and a run on the same day with "Brick" in both titles. **Swims** are written in metres with pace zones, the unit `mtr` (`- 400mtr Z2 Pace`), never `m` (Intervals.icu reads `200m` as 200 minutes) and never in time, except rests; `duration_minutes` is still the time the swim is expected to take, and the long swim is `long_swim_metres` as steps in metres. A rest is a line written exactly `- 20s intensity=rest` (seconds only, no zone, no label). Warm-up, cool-down and a continuous swim have no rest.
+
+| After a rep at | Rest |
+|---|---|
+| Z3 or Z4 | up to 50 m 15 s; 75 to 200 m 20 s; 300 m and more 30 s |
+| Z5 | 25 m 30 s; 50 m 20 s; 75 to 100 m 30 s; 150 m and more 45 s |
+| Z2, in a repeat | 30 s |
+| End of a drill or kick round | 15 s |
+
+Set shapes (aerobic repeats, CSS set, speed set, drill round), each between a warm-up and a cool-down in metres:
+
+```text
+3x
+- 500mtr Z2 Pace
+- 30s intensity=rest
+
+8x
+- 100mtr Z4 Pace
+- 20s intensity=rest
+
+8x
+- 50mtr Z5 Pace
+- 20s intensity=rest
+
+6x
+- Drill 50mtr Z1 Pace
+- 15s intensity=rest
+```
+
+**Strength** (`"strength": true`, on by default): 2 sessions a week in loading weeks, 1 in the taper.
 
 ## Rowing rules
 
