@@ -2275,6 +2275,23 @@ function triRaceOf(race, duathlon = false) {
   if (km >= 220 && km <= 230) return "ironman";
   return null;
 }
+function triRaceOfLegs(races) {
+  const legs = /* @__PURE__ */ new Map();
+  for (const race of Array.isArray(races) ? races : []) {
+    const sport = triSportOfType(race?.type);
+    if (sport && !legs.has(sport)) legs.set(sport, race);
+  }
+  if (legs.size < 2 || !legs.has("ride") || !legs.has("run")) return null;
+  const all = [...legs.values()];
+  const metres = all.map((r) => Number(r.distance || r.distance_target || 0));
+  const seconds = all.map((r) => Number(r.moving_time || 0));
+  const sum = (list) => list.every((v) => v > 0) ? list.reduce((a, v) => a + v, 0) : 0;
+  return { name: String(all[0].name || all[0].title || ""), distance: sum(metres), moving_time: sum(seconds), ride_leg_seconds: Number(legs.get("ride").moving_time || 0) };
+}
+function triInputOf(input) {
+  const event = input?.event;
+  return input && !input.race && event ? { ...input, race: event } : input;
+}
 function triLongRideTop(event, bikeSplitHours) {
   const R = rulesOf5(event);
   return R.longRideSplitShare > 0 && bikeSplitHours > 0 ? Math.min(R.longRideTop, round15(R.longRideSplitShare * bikeSplitHours)) : R.longRideTop;
@@ -2353,7 +2370,8 @@ function triMaxRatio(event, startHours) {
   const steps = rulesOf5(event).maxRatio;
   return (steps.find(([from]) => startHours >= from) || steps[steps.length - 1])[1];
 }
-function triRaceWeekTargets(input, baseWeeks) {
+function triRaceWeekTargets(given, baseWeeks) {
+  const input = triInputOf(given);
   const G = TRI_RACE;
   const R = rulesOf5(input.race);
   const N = Math.max(R.minWeeks, Math.round(Number(input.weeks) || 0));
@@ -2485,7 +2503,8 @@ function triRaceWeekTargets(input, baseWeeks) {
   }
   return out;
 }
-function triRacePromptRules(input) {
+function triRacePromptRules(given) {
+  const input = triInputOf(given);
   const R = rulesOf5(input.race);
   const model = trainingModelOf(input.model);
   const dates = (input.b_race_dates || []).join(", ");
@@ -2802,6 +2821,7 @@ Triathlon: sprint, olympic, half, ironman, du_sprint, du_standard; Rowing: 2k, h
   node race_plan.js rules                                   every sport's constants and rule tables
   node race_plan.js models                                  the training models (theme, polarised, pyramidal, ronnestad, singles) and their rules
   node race_plan.js detect '<raceJSON>' [duathlon]          what the race is, for every sport (name, distance, moving_time)
+  node race_plan.js tri-legs '<racesJSON>'                   a triathlon entered as its legs (the swim, ride and run races of race day, each with type) as one race, with its tri_race and bike_split_hours
   node race_plan.js run-baseline '<activitiesJSON>' [YYYY-MM-DD]
   node race_plan.js ride-baseline '<activitiesJSON>' [YYYY-MM-DD]
   node race_plan.js ski-baseline '<activitiesJSON>' [YYYY-MM-DD]
@@ -2855,6 +2875,12 @@ function main(argv) {
       return out(rowBaselineFromActivities(activitiesOf(arg(a, [])), b ? /* @__PURE__ */ new Date(`${b}T12:00:00`) : /* @__PURE__ */ new Date()));
     case "row-anchors":
       return out(rowAnchorsFromActivities(activitiesOf(arg(a, [])), b ? /* @__PURE__ */ new Date(`${b}T12:00:00`) : /* @__PURE__ */ new Date()));
+    case "tri-legs": {
+      const one = triRaceOfLegs(arg(a, []));
+      if (!one) return out({ race: null, note: "Not the legs of one race: needs a ride and a run race of the same day, each with its type." });
+      const found = triRaceOf(one);
+      return out({ race: one, tri_race: found, bike_split_hours: one.ride_leg_seconds > 0 ? Math.round(one.ride_leg_seconds / 360) / 10 : 0 });
+    }
     case "tri-baseline":
       return out(triBaselineFromActivities(activitiesOf(arg(a, [])), b ? /* @__PURE__ */ new Date(`${b}T12:00:00`) : /* @__PURE__ */ new Date(), String(c || "").toLowerCase() === "duathlon"));
     case "tri-start":
