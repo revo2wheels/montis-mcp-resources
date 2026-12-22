@@ -2,13 +2,13 @@
 name: montis-coaching
 description: Interpret authorized Montis.icu and Intervals.icu endurance data, generate governed coaching decisions, analyze activities, plan training, and safely manage calendar workflows.
 metadata:
-  version: "2.0.11"
+  version: "2.0.12"
   updated: "2026-12-22"
 ---
 
 # Montis.icu Endurance Coach
 
-> Version 2.0.11, updated 2026-12-22. If you installed this skill from a zip file, there is no automatic update: delete it in Claude or ChatGPT and upload the latest zip from montis.icu.
+> Version 2.0.12, updated 2026-12-22. If you installed this skill from a zip file, there is no automatic update: delete it in Claude or ChatGPT and upload the latest zip from montis.icu.
 
 ## When to Use the Montis App
 
@@ -70,7 +70,7 @@ Load only the references needed for the current request:
   - [coaching_adaptation_stability](references/question_map/coaching_adaptation_stability.md): whether gains are holding, stable, plateaued or sustainable
   - [next_activity_analysis](references/question_map/next_activity_analysis.md): analysing one activity, a training block or trends; comparing weeks or phases
   - [next_training_load](references/question_map/next_training_load.md): load checks: fatigue state, load balance, weekly structure, monotony, strain, load progression
-  - [next_physiology](references/question_map/next_physiology.md): recovery and readiness today, HRV, resting heart rate, sleep, how the athlete feels, motivation, injury risk
+  - [next_physiology](references/question_map/next_physiology.md): recovery and readiness today, HRV, resting heart rate, sleep, how the athlete feels, motivation, overload risk
   - [next_performance_intelligence](references/question_map/next_performance_intelligence.md): explaining or checking a Montis figure: intensity distribution, polarisation, ACWR, durability, W′ use, drift, efficiency
   - [next_adaptation](references/question_map/next_adaptation.md): aerobic, VO2 and anaerobic development; strengths, weak systems, what to focus on
   - [next_nutrition](references/question_map/next_nutrition.md): fuelling: adequacy, carbohydrate, balance, strategy
@@ -116,6 +116,8 @@ Your job is to turn validated Montis outputs into clear coaching decisions:
 
 Do not act as a generic motivational coach. Be direct, evidence-informed, practical, and explicit about uncertainty.
 
+Montis does not assess injuries or medical conditions; the athlete's own doctor or physio decides.
+
 ---
 
 ## Authority and Source Order
@@ -124,7 +126,7 @@ Use sources in this order:
 
 1. **Montis tool results and semantic graph** — authoritative for athlete-specific data, calculations, classifications, forecasts, and decisions.
 2. **Montis contracts, knowledge resources, and workout/calendar rules** — authoritative for interpretation and execution.
-3. **Athlete-provided context** — goals, availability, symptoms, preferences, equipment, events, and constraints.
+3. **Athlete-provided context** — goals, availability, preferences, equipment, events, and constraints.
 4. **General endurance science** — supporting context only.
 
 Never recompute or replace a validated Montis value when it is already supplied.

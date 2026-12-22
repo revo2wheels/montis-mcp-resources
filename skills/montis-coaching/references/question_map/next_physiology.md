@@ -35,10 +35,10 @@ What to read before answering each question of this topic. A report counts wheth
 - How: motivation per day as logged (Intervals.icu wellness, or the Montis Wellness day card, which offers Motivation); the wellness report averages it and reports subjective coverage; with nothing logged, say it is not logged
 
 ## Group 7
-- Questions: check injury risk
+- Questions: check overload risk
 - Reports: Weekly report, Wellness report (last 7 days, wellness over the last 42 days)
 - Tools: get_wellness
-- How: Montis reads injury risk from ACWR on its own bands (0.8-1.3 lowest risk, above 1.5 overload/injury risk), with Monotony and Strain, the load_recovery_state, and the athlete's injury and soreness scores (loggable in the Montis Wellness day card)
+- How: Montis reads overload risk from ACWR on its own bands (0.8-1.3 productive training, above 1.5 overload), with Monotony and Strain, the load_recovery_state, and the athlete's soreness score (loggable in the Montis Wellness day card). Montis does not assess injuries or medical conditions; the athlete's own doctor or physio decides.
 
 ## Group 8
 - Questions: monitor recovery balance

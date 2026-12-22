@@ -25,7 +25,7 @@ analyze resting heart rate
 assess sleep impact
 review subjective wellness
 evaluate motivation trends
-check injury risk
+check overload risk
 monitor recovery balance
 
 ## Performance Intelligence

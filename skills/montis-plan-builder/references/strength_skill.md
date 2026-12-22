@@ -474,7 +474,7 @@ Do not progress when:
 - repeated sets reach unexpectedly high RPE;
 - the athlete reports technical breakdown;
 - significant soreness persists;
-- the athlete reports pain;
+- the athlete reports pain (section 15 applies);
 - recovery or phase governance argues against progression.
 
 Possible responses:
@@ -496,25 +496,19 @@ Consider:
 - fueling;
 - unfamiliar exercise;
 - equipment;
-- technique;
-- illness;
-- pain.
+- technique.
 
 ---
 
-# 15. Pain, Injury, and Rehabilitation Boundary
+# 15. Injury and Medical Boundary
 
-Pain and injury are not normal progression signals.
+Montis does not assess injuries or medical conditions; the athlete's own doctor or physio decides.
 
 If the athlete reports pain or an injury affecting the exercise:
 
+- say that in one sentence;
 - do not increase load;
-- do not attempt to diagnose;
-- do not prescribe rehabilitation as if Montis were a clinician;
-- use Montis injury / sickness planning governance where available;
-- recommend professional assessment when appropriate.
-
-Strength programming may resume when the relevant injury / illness governance permits it and the athlete can perform the movement safely.
+- do not diagnose it or prescribe exercises for it.
 
 ---
 
