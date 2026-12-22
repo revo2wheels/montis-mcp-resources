@@ -545,15 +545,18 @@ Protect priority endurance sessions.
 
 When possible:
 
-- avoid placing demanding lower-body strength immediately before a priority cycling or running intensity session;
-- avoid placing a new or unusually demanding strength stimulus immediately before a priority event;
+- never place a strength session on the day before a hard session; place it on the day after a hard session, or on an easy or rest day that is followed by an easy or rest day;
+- a hard session is any VO2 max, anaerobic, threshold, sweet spot, race-effort, sprint or test session, and a race; a long ride is hard from 180 minutes or 150 TSS, and in any other sport the week's long session is always hard;
+- keep two strength sessions in a week at least two days apart;
+- in a Run or Ride plan, place no strength in the week of an A race or in the 7 days before it;
+- take the weekly count, the days and each sport's own rule from `SKILL.md` step 4;
 - consider cumulative lower-body load from cycling, running, hills, sprints, and strength;
 - reduce strength volume when endurance specificity becomes the dominant objective;
 - use maintenance rather than development when strength fatigue would compromise key endurance quality.
 
-If same-day training is necessary:
+If same-day training is allowed:
 
-- prioritise the session that matches the athlete's current primary objective;
+- do the hard endurance session first and the strength session later that day, several hours apart;
 - avoid presenting both sessions as equally important when they compete for quality.
 
 Do not move or delete calendar sessions without following Workoutsv2 calendar mutation rules.

@@ -2845,7 +2845,7 @@ function estimateRaceLoad(race, ctx) {
 var USAGE = `Montis race plans (Run: marathon, half, 10k, 5k, 50k, 100k, backyard; Ride: crit, road, tt, cx, xc, fondo, gravel; Nordic ski: 10k, 15k, 30k, marathon, long;
 Triathlon: sprint, olympic, half, ironman, du_sprint, du_standard; Rowing: 2k, head, half, marathon)
   node race_plan.js rules                                   every sport's constants and rule tables
-  node race_plan.js models                                  the training models (theme, polarised, pyramidal, ronnestad, singles) and their rules
+  node race_plan.js models [Ride|Run]                       the training models (theme, polarised, pyramidal, ronnestad, singles) and their rules for that sport (default Ride; a Run plan must pass Run)
   node race_plan.js detect '<raceJSON>' [duathlon]          what the race is, for every sport (name, distance, moving_time)
   node race_plan.js tri-legs '<racesJSON>'                   a triathlon entered as its legs (the swim, ride and run races of race day, each with type) as one race, with its tri_race and bike_split_hours
   node race_plan.js run-baseline '<activitiesJSON>' [YYYY-MM-DD]
@@ -2884,7 +2884,7 @@ function main(argv) {
     case "rules":
       return out({ run: { ...RUN_RACE, rules: RUN_RACE_RULES }, ride: { ...RIDE_RACE, rules: RIDE_RACE_RULES }, ski: { ...SKI_RACE, rules: SKI_RACE_RULES }, row: { ...ROW_RACE, rules: ROW_RACE_RULES }, tri: { ...TRI_RACE, rules: TRI_RACE_RULES }, race_load: RACE_LOAD });
     case "models":
-      return out(Object.fromEntries(TRAINING_MODELS.map((m) => [m, trainingModelPreset(m)])));
+      return out(Object.fromEntries(TRAINING_MODELS.map((m) => [m, trainingModelPreset(m, /^run$/i.test(String(a || "")) ? "Run" : "Ride")])));
     case "detect": {
       const race = arg(a, {});
       const duathlon = String(b || "").toLowerCase() === "duathlon";
