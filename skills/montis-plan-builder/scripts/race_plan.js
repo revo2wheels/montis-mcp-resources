@@ -286,7 +286,7 @@ var RUN_RACE_RULES = {
   // out, a long run to 21 km or 2 hours (Fokkema 2020), and half-marathon pace from 10 weeks out
   half: { label: "half marathon", raceType: "run_half", km: 21.1, growth: 1.06, ratioByStartKm: [[40, 2], [Infinity, 1.4]], growthLowBase: 1.08, maxRatioLowBase: 2.2, floorKm: 36, lighter: 0.88, taper: [0.75, 0.35], longMaxKm: 21, longMaxMinutes: 120, longTaper: [0.6], paceFromWeeksOut: 10, paceShare: [0.1, 0.15], quality: 1, minWeeks: 6 },
   // Runner's World's 6-week plans peak 3 weeks out, keep two speed sessions and taper to about 95 / 80 / 30%
-  // 5K (parkrun): the 10K rule with the race's own distance (Clive, 2026-11-11: "5k 10k is ok")
+  // 5K (parkrun): the 10K rule with the race's own distance
   "5k": { label: "5K", raceType: "run_5k", km: 5, growth: 1.06, ratioByStartKm: [[Infinity, 1.4]], growthLowBase: 1.08, maxRatioLowBase: 1.8, floorKm: 25, lighter: 0.88, taper: [0.9, 0.75, 0.3], longMaxKm: 16, longMaxMinutes: 100, longTaper: [0.75, 0.5], paceFromWeeksOut: 6, paceShare: [0.06, 0.1], quality: 2, minWeeks: 4 },
   "10k": { label: "10K", raceType: "run_10k", km: 10, growth: 1.06, ratioByStartKm: [[Infinity, 1.4]], growthLowBase: 1.08, maxRatioLowBase: 1.8, floorKm: 25, lighter: 0.88, taper: [0.9, 0.75, 0.3], longMaxKm: 16, longMaxMinutes: 100, longTaper: [0.75, 0.5], paceFromWeeksOut: 6, paceShare: [0.06, 0.1], quality: 2, minWeeks: 4 },
   // Road and runnable-trail ultras, built on the marathon rules. The long run stops at 3 h 30 (3 h for 50 km): Popov &
@@ -296,7 +296,7 @@ var RUN_RACE_RULES = {
   // the sources disagree, so it stays a convention
   "50k": { label: "50 km", raceType: "run_50k", km: 50, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.35], longMaxKm: 32, longMaxMinutes: 180, longTaper: [0.6], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 },
   "100k": { label: "100 km", raceType: "run_100k", km: 100, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.55, 0.25], longMaxKm: 40, longMaxMinutes: 210, longTaper: [0.7, 0.4], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 },
-  // Backyard ultra (Clive, 2026-12-05: "build the backyard into builder as playbook"): the 100 km plan, with km 0
+  // Backyard ultra: the 100 km plan, with km 0
   // as it has no set length. The yards, walking and the run in the dark are prompt rules 9 to 11. In the yard weeks the
   // long run may climb to 6 yards (BACKYARD_YARD_MAX_MINUTES), 3 h 30 elsewhere
   backyard: { label: "backyard", raceType: "run_backyard", km: 0, growth: 1.05, ratioByStartKm: [[45, 2], [60, 1.75], [80, 1.6], [100, 1.5], [Infinity, 1.3]], growthLowBase: 1.07, maxRatioLowBase: 3, floorKm: 55, lighter: 0.8, taper: [0.75, 0.55, 0.25], longMaxKm: 40, longMaxMinutes: 210, longTaper: [0.7, 0.4], paceFromWeeksOut: 0, paceShare: [0, 0], quality: 2, minWeeks: 8 }
@@ -310,7 +310,7 @@ var RUN_RACE = {
   longLighter: 0.75,
   longMaxShare: 0.55,
   bRace: { before: 0.9, week: 0.75, after: 0.7 },
-  // Race season, as Ride (Clive, 2026-11-11): three or more races inside the plan; the load held at the start, the last week at
+  // Race season, as Ride: three or more races inside the plan; the load held at the start, the last week at
   // 80%; the long run the day after a race of up to 10 km, none after a longer one
   seasonMinRaces: 3,
   seasonFinal: 0.8,
@@ -499,7 +499,7 @@ function runRaceWeekTargets(input, baseWeeks) {
       long_run_km: Math.round(longKm),
       long_run_minutes: toFive(longKm / v * 60),
       race_pace_minutes: toFive(hours * 60 * Math.min(1, paceShare)),
-      // A yard is 60 minutes (Clive, 2026-12-06): yards only in a build or peak week from the yard weeks on, and only whole ones
+      // A yard is 60 minutes: yards only in a build or peak week from the yard weeks on, and only whole ones
       // A runner with no run history has no yards in the first block (weeks 1 to 4): easy running only there (prompt rule 13)
       ...input.distance === "backyard" ? { yards: (kind === "build" || kind === "peak") && w >= yardFrom && !(input.no_run_history && w <= 4) ? Math.floor(toFive(longKm / v * 60) / 60) : 0 } : {}
     });
@@ -711,7 +711,7 @@ var RIDE_RACE_RULES = {
   // XC mountain bike: the cyclocross rule with the XCO race's own length and speed (UCI 80 to 100 min; 82 to 96 min and 14.4 km/h in
   // the race studies, Næss 2021, Granier 2018), a 3 h long ride for the longer race, and its sessions from the XCO evidence: surges of
   // 3 to 10 s at 130 to 140% MAP, 15 to 20 a lap (Protzen 2026 review), 4 to 6 min VO2 intervals beating sprints for race time
-  // (Inoue 2016), a fast start in every race study. Weekly targets come out the same as cyclocross (Clive, 2026-11-10: yes to the mock)
+  // (Inoue 2016), a fast start in every race study. Weekly targets come out the same as cyclocross
   xc: { label: "XC mountain bike", raceType: "xc_mtb", eventHours: 1.5, speedKmh: 15, growth: 1.04, maxRatio: 1.4, taper: [0.7, 0.45], longTop: 3, longShare: 0, quality: 2, focus: "one VO2 session (4 to 6 x 3 to 5 minutes at 110 to 120%, or 30/15s) and one race session of repeated 5 to 30 second efforts at 130 to 200% with short recoveries, opened with a 2 to 3 minute fast start, with technical skills where possible", tempoShare: 0.08, hardPerHour: 3, minWeeks: 4 },
   // Long events: published sportive and gravel plans rise 1.4 to 2.2 times and ride 4 to 11 hours at most. Climbs and
   // attacks still take riders above threshold (14% of an Ötztaler above 90% of max HR, Neumayr 2002; finish time follows
@@ -719,7 +719,7 @@ var RIDE_RACE_RULES = {
   // 4.2 to 7.4%, Mateo-March 2026) in two hard sessions, as the interval trials (Seiler 2013, Rønnestad 2015) and
   // Roadman's plan have. Gravel takes the same: published race files show 2 to 7 hour gravel races at least as hard as a
   // gran fondo (5 to 12 minutes an hour above threshold where zones were given; SBT GRVL 2025, Gravel Worlds 2019,
-  // Gralloch), and Unbound 200 hardest in its first 2 to 3 hours (Clive, 2026-11-03)
+  // Gralloch), and Unbound 200 hardest in its first 2 to 3 hours
   fondo: { label: "gran fondo", raceType: "fondo", eventHours: 5, speedKmh: 25, growth: 1.05, maxRatio: 1.6, taper: [0.7, 0.4], longTop: 6, longShare: 0.8, quality: 2, focus: "one VO2 session (4 to 6 x 3 to 5 minutes at 110 to 120%, or 30/15s) and one threshold session (2 to 3 x 10 to 20 minutes at 90 to 100%, as on long climbs)", tempoShare: 0.13, hardPerHour: 3, minWeeks: 6 },
   gravel: { label: "gravel or ultra", raceType: "gravel", eventHours: 8, speedKmh: 20, growth: 1.05, maxRatio: 1.7, taper: [0.75, 0.55, 0.35], longTop: 6, longShare: 0.6, quality: 2, focus: "one VO2 session (4 to 6 x 3 to 5 minutes at 110 to 120%, or 30/15s) and one threshold session (2 to 3 x 10 to 20 minutes at 90 to 100%, as on the climbs and the hard opening hours)", tempoShare: 0.12, hardPerHour: 3, minWeeks: 8 }
 };
@@ -734,7 +734,7 @@ var RIDE_RACE = {
   // The short sharp session that keeps the intensity in a lighter, taper or race week: 3 x 3 minutes above 105%
   sharpMinutes: 9,
   bRace: { before: 0.9, week: 0.75, after: 0.8 },
-  // A race on the calendar with no planned load counts an estimate (Clive, 2026-11-11): the race's heart rate as a share of
+  // A race on the calendar with no planned load counts an estimate: the race's heart rate as a share of
   // max HR from the race studies, turned into an intensity factor through the athlete's own LTHR and max HR (race HR / LTHR),
   // TSS = hours x IF^2 x 100. With no HR in the profile, LTHR is taken as 90% of max HR. XC mountain bike 90% (Impellizzeri
   // 2002; Granier 2018 91%), cyclocross 94% (Carmichael 2017, cat 2/3, 40 min), time trial 80% (Padilla 2000, TTs over 30
@@ -743,7 +743,7 @@ var RIDE_RACE = {
   // amateurs), gravel 79% (proxy: Wirnitzer 2008, amateur MTB marathon stages; no gravel study exists)
   raceHrShare: { xc: 0.9, cx: 0.94, tt: 0.8, crit: 0.85, road: 0.78, fondo: 0.77, gravel: 0.79 },
   // Two events take a fixed intensity from published race power instead, used before the heart-rate share above; the athlete's
-  // LTHR and max HR do not enter them (Clive, 2026-12-09: "agreed"). Time trial IF 1.0: Coggan's IF guide (a 40 km TT is
+  // LTHR and max HR do not enter them. Time trial IF 1.0: Coggan's IF guide (a 40 km TT is
   // IF 0.95 to 1.05), Borszcz 2018 (Int J Sports Med: 60-min TT power not different from FTP), and Padilla 2000's own race
   // HR of 103% of the riders' lactate-threshold HR in the long TTs. Gravel or ultra of 8 hours and longer IF 0.76: published
   // Unbound 200 race files (NP 70 to 82% of FTP over 9 to 13 h), and Reinpõld, Bossi & Hopker 2021 (J Strength Cond Res:
@@ -1362,7 +1362,7 @@ var SKI_RACE_RULES = {
   long: { label: "90 km", raceType: "ski_long", km: 90, eventHours: 5.6, speedKmh: 16, growth: 1.05, maxRatio: 1.7, lowBaseHours: 5, lowBaseRatio: 2, taper: [0.8, 0.6, 0.4], longTop: 4, longShare: 0.6, quality: 2, raceEffort: [30, 60], doublePoling: true, minWeeks: 8 }
 };
 var SKI_RACE = {
-  // Race season, as Ride (Clive, 2026-11-11): three or more races inside the plan; the load held at the start, the last week at 80%;
+  // Race season, as Ride: three or more races inside the plan; the load held at the start, the last week at 80%;
   // the long session the day after a race of up to 1 h 30, none after a longer one
   seasonMinRaces: 3,
   seasonFinal: 0.8,
@@ -1732,7 +1732,7 @@ var ROW_RACE_RULES = {
   marathon: { label: "Marathon", raceType: "row_marathon", km: 42.2, defaultWeeks: [12, 16], minWeeks: 8, growth: 1.05, maxRatio: 1.8, taper: [0.75, 0.55, 0.35], quality: [1, 2], taperQuality: 1, raceWeekQuality: 1, racePaceFromShare: 9 / 16, racePaceMinutes: [40, 75], longTopMinutes: 0, longTopKm: 34, longTaper: [0.8, 0.65], anchor: "5k", distribution: "about 85 / 15 / 0" }
 };
 var ROW_RACE = {
-  // Race season, as Ride (Clive, 2026-11-11): three or more races inside the plan; the load held at the start, the last week at 80%;
+  // Race season, as Ride: three or more races inside the plan; the load held at the start, the last week at 80%;
   // the long row the day after a 2 km or head race, none after a longer one
   seasonMinRaces: 3,
   seasonFinal: 0.8,
@@ -2194,7 +2194,7 @@ var TRI_RACE_RULES = {
   olympic: { label: "Olympic", raceType: "triathlon_olympic", duathlon: false, km: { swim: 1.5, ride: 40, run: 10 }, growth: 1.04, maxRatio: [[0, 1.4]], lowBaseHours: 6, lowBaseRatio: 1.8, taper: [0.75, 0.45], defaultShare: { swim: 0.28, ride: 0.42, run: 0.3 }, sessions: { swim: 3, ride: 3, run: 3 }, sessionsHighVolume: null, longRideTop: 2.5, longRideSplitShare: 0, longRunTop: 90, longSwimTop: 2500, brickRun: [20, 30], brickRunLate: null, brickSession: null, brickTwoLateWeeks: 8, racePaceRideShare: null, racePaceFromWeeksOut: 0, racePaceRun: null, racePaceBrickWeeksOut: 6, thresholdFromWeeksOut: 0, easyShare: 0.8, model: "polarised", minWeeks: 8 },
   // growth 5%: observed P2 x1.75 and P3 x1.6 over 16 weeks (3 to 3.5% a week), extrapolated to 5% as Ride fondo. maxRatio 1.6 from 8 h, 1.8 below: observed plans x1.6 to 1.75, T24 specific phase +21%.
   // lowBase 8 h up to 2.0: observed P7 L0 4 to 10 h, P8 base 7 to 12 h, T24 long-course 10.3 h, T03 about 13 h, T18 13.9 h; convention. Peak 3 weeks out: observed plans P2/P3 (peak weeks 17 to 18 of 20), T03 3-week taper.
-  // taper 75/55/30% over 3 weeks, the Ironman shares (Clive, 2026-12-06: "1"): the peak is 3 weeks out as the plans and the T03 cohort have it; no source gives three shares for a 70.3. Before: 70/40% over 2 weeks (extrapolated Ride fondo); observed P2/P3 about 0.75 then 0.3, T18 58% average cut, T08 41 to 60%. defaultShare 22/48/30: observed P3 20/54/26 at peak, T03 load 28/38/34 (about 23/48/29 of hours, calculated).
+  // taper 75/55/30% over 3 weeks, the Ironman shares: the peak is 3 weeks out as the plans and the T03 cohort have it; no source gives three shares for a 70.3. Before: 70/40% over 2 weeks (extrapolated Ride fondo); observed P2/P3 about 0.75 then 0.3, T18 58% average cut, T08 41 to 60%. defaultShare 22/48/30: observed P3 20/54/26 at peak, T03 load 28/38/34 (about 23/48/29 of hours, calculated).
   // sessions 3/3/3, 4/4/4 from 14 h: observed P2, P3; T03 2.2/2.6/3.4 with a 4-run cap. longRide 4 h or 80% of the expected bike split: observed P2 3:30, P3 4:45, Laursen T09 4 to 6 h; the 80% is extrapolated from Ride fondo.
   // longRun 1 h 50 / 18 km: observed P2 1:50, P3 2:30. longSwim 3,000 m: observed P2 swim TT 2,050 to 2,150 yd, P5 3,000 to 4,000 m.
   // brick 1 a week, 1 h ride + 15 to 30 min run, longest 2 h 15: observed P2/P3, T03 almost every week. Threshold in all three sports from 15 weeks out, race-pace ride segments in the long ride from 8 weeks out: observed P2/P3.
@@ -2237,7 +2237,7 @@ var TRI_RACE = {
   strengthLate: 1,
   // Bricks: 2 a week in the last 8 weeks where the rules say so (Olympic); the brick's run grows from the first figure to the second at the peak
   brickLateWeeks: 8,
-  // The expected bike split when the race has a planned time: this share of it (observed T12: bike 349 of 691 min, 50.5%; T04 race shares 12/53/35). Without a planned time there is no split and the plain cap applies (Clive, 2026-11-06)
+  // The expected bike split when the race has a planned time: this share of it (observed T12: bike 349 of 691 min, 50.5%; T04 race shares 12/53/35). Without a planned time there is no split and the plain cap applies
   bikeSplitShare: 0.5,
   bRace: { before: 0.9, week: 0.75, after: 0.8 },
   // The baseline window and what makes a sport count: at least a session a week and 10% of the hours
